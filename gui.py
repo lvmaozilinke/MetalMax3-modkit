@@ -13,6 +13,9 @@ from modkit import guide as guide_mod
 from modkit import patch as patch_mod
 from modkit import rom as rom_mod
 
+BASE_HINT = "66,103,592 字节的汉化底本（与 1.1 版相同）"
+
+
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
@@ -45,8 +48,7 @@ class App(tk.Tk):
         for f in self.features:
             row = ttk.Frame(frm_feat)
             row.pack(fill="x", padx=8, pady=2)
-            cb = ttk.Checkbutton(row, text=f["label"], variable=self.feature_vars[f["id"]])
-            cb.pack(side="left")
+            ttk.Checkbutton(row, text=f["label"], variable=self.feature_vars[f["id"]]).pack(side="left")
             if f.get("description"):
                 ttk.Label(row, text=f["description"], foreground="#666",
                           wraplength=560, justify="left").pack(side="left", padx=(8, 0))
@@ -129,13 +131,25 @@ class App(tk.Tk):
         self.status.set("执行中…")
         threading.Thread(target=self._run, args=(rom, out, selected), daemon=True).start()
 
+    def _fail(self, title, message):
+        self.status.set("失败")
+        self.after(0, lambda: messagebox.showerror(title, message))
+
     def _run(self, rom, out, selected):
         try:
             base = rom_mod.read_rom(rom)
             self._log("输入：%s（%d 字节）" % (rom, len(base)))
 
             if patch_mod.bundles_of(self.features, selected):
-                base = guide_mod.install(base, self._log)
+                try:
+                    base = guide_mod.install(base, self._log)
+                except guide_mod.GuideIncompatible as exc:
+                    self._log("图鉴与调查补丁安装失败：%s" % exc)
+                    self._log("请改用 " + BASE_HINT + "，或取消勾选「图鉴 + 2R 调查框」。")
+                    self._fail("底本不兼容",
+                               "图鉴补丁不支持这份 ROM：\n" + str(exc) + "\n\n请改用 "
+                               + BASE_HINT + "，或取消勾选「图鉴 + 2R 调查框」只安装其它功能。")
+                    return
 
             image = rom_mod.decode_image(base)
             self._log("ARM9 镜像：%d 字节" % len(image))
@@ -155,12 +169,12 @@ class App(tk.Tk):
             self.status.set("完成")
         except SystemExit as exc:
             self._log("错误：%s" % exc)
-            self.status.set("失败")
+            self._fail("执行失败", str(exc))
         except Exception as exc:  # noqa: BLE001
             import traceback
             self._log("错误：%s" % exc)
             self._log(traceback.format_exc())
-            self.status.set("失败")
+            self._fail("执行失败", str(exc))
         finally:
             self.busy = False
             self.btn_run.configure(state="normal")

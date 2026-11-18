@@ -18,6 +18,10 @@ VENDOR_DIR = os.path.join(
 INSTALLER = os.path.join(VENDOR_DIR, "install_mm3_patch.py")
 
 
+class GuideIncompatible(Exception):
+    """第三方补丁拒绝了这份 ROM（异版底本、容器布局不同等）。"""
+
+
 def available():
     return os.path.isfile(INSTALLER)
 
@@ -38,9 +42,16 @@ def install(rom_bytes, log=print):
         for line in (proc.stdout or "").strip().splitlines()[-4:]:
             log("  | " + line)
         if proc.returncode != 0 or not os.path.isfile(dst):
-            detail = (proc.stderr or proc.stdout or "").strip().splitlines()[-2:]
-            raise SystemExit("图鉴与调查补丁安装失败（返回码 %d）%s"
-                             % (proc.returncode, ("：" + " ".join(detail)) if detail else ""))
+            raw = chr(10).join(filter(None, [proc.stdout or "", proc.stderr or ""])).strip()
+            lines = [ln.strip() for ln in raw.splitlines() if ln.strip()]
+            reason = ""
+            for ln in lines:
+                if "停止" in ln or "不兼容" in ln or "不匹配" in ln:
+                    reason = ln
+                    break
+            if not reason and lines:
+                reason = lines[-1]
+            raise GuideIncompatible(reason or ("返回码 %d" % proc.returncode))
         with open(dst, "rb") as fp:
             data = fp.read()
     log("图鉴与调查补丁已安装（%d 字节）" % len(data))

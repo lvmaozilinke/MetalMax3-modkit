@@ -50,6 +50,8 @@ def main(argv=None):
     ap.add_argument("--features", default="", help="逗号分隔的功能 id")
     ap.add_argument("--guide", default="", help="第三方图鉴补丁目录（可选）")
     ap.add_argument("--list", action="store_true", help="列出可用功能")
+    ap.add_argument("--allow-guide-failure", action="store_true",
+                    help="图鉴补丁不兼容时，跳过它继续安装其它功能")
     args = ap.parse_args(argv)
 
     features = patch_mod.load_features()
@@ -68,8 +70,23 @@ def main(argv=None):
     if args.guide:
         base = _run_guide(args.guide, base, log)
         log("图鉴补丁已安装（%d 字节）" % len(base))
-    elif patch_mod.bundles_of(features, selected):
-        base = guide_mod.install(base, log)
+    guide_skipped = False
+    if not args.guide and patch_mod.bundles_of(features, selected):
+        try:
+            base = guide_mod.install(base, log)
+        except guide_mod.GuideIncompatible as exc:
+            log("图鉴与调查补丁安装失败：%s" % exc)
+            log("原因：这份 ROM 不是图鉴补丁支持的底本（异版汉化或容器布局不同，比如 64MiB 的"
+                "「泛游系&游趣星&α聯合漢化組」版本）。")
+            log("可用底本：66,103,592 字节的汉化版（与 1.1 版相同）。")
+            if not args.allow_guide_failure:
+                raise SystemExit("已停止。加 --allow-guide-failure 可跳过图鉴、只装其它功能。")
+            log("按 --allow-guide-failure 继续，跳过图鉴补丁。")
+            guide_skipped = True
+
+    if guide_skipped:
+        selected = [fid for fid in selected
+                    if not any(f["id"] == fid and f.get("kind") == "bundle" for f in features)]
 
     image = rom_mod.decode_image(base)
     log("ARM9 镜像：%d 字节" % len(image))
