@@ -13,10 +13,6 @@ from modkit import guide as guide_mod
 from modkit import patch as patch_mod
 from modkit import rom as rom_mod
 
-# 同一第三方补丁包提供的两个功能，勾选任意一个即同时启用
-LINKED = ("investigate_2r", "catalog")
-
-
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
@@ -49,14 +45,13 @@ class App(tk.Tk):
         for f in self.features:
             row = ttk.Frame(frm_feat)
             row.pack(fill="x", padx=8, pady=2)
-            cb = ttk.Checkbutton(row, text=f["label"], variable=self.feature_vars[f["id"]],
-                                 command=lambda fid=f["id"]: self._on_check(fid))
+            cb = ttk.Checkbutton(row, text=f["label"], variable=self.feature_vars[f["id"]])
             cb.pack(side="left")
             if f.get("description"):
                 ttk.Label(row, text=f["description"], foreground="#666",
                           wraplength=560, justify="left").pack(side="left", padx=(8, 0))
         ttk.Label(frm_feat, foreground="#888",
-                  text="注：2R 调查框与图鉴由同一个第三方补丁包提供，勾选其一即两者一起安装。"
+                  text="注：图鉴与 2R 调查框由同一个第三方补丁包提供，作为一项功能一起安装。"
                   ).pack(anchor="w", padx=8, pady=(4, 6))
 
         frm_out = ttk.LabelFrame(self, text="3. 输出")
@@ -77,14 +72,6 @@ class App(tk.Tk):
         sb = ttk.Scrollbar(frm_log, command=self.log.yview)
         sb.pack(side="right", fill="y")
         self.log.configure(yscrollcommand=sb.set)
-
-    def _on_check(self, fid):
-        if fid not in LINKED:
-            return
-        value = self.feature_vars[fid].get()
-        for other in LINKED:
-            if other != fid:
-                self.feature_vars[other].set(value)
 
     # --------------------------------------------------------------- pickers
     def _pick_rom(self):
@@ -159,9 +146,6 @@ class App(tk.Tk):
                     self._log("已安装：%s（第三方补丁包）" % item["label"])
                 else:
                     self._log("已应用：%s（%d 字节）" % (item["label"], item["bytes"]))
-            # 两项第三方功能来自同一个包，提示一下
-            if sum(1 for i in done if i.get("bundle")) == 2:
-                self._log("提示：2R 调查框与图鉴同属一个补丁包，已一并安装。")
 
             out_bytes, info = rom_mod.rebuild_rom(base, image)
             with open(out, "wb") as fp:

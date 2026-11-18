@@ -16,11 +16,10 @@
 | --- | --- | --- |
 | `8dir_axis_collision` | 八方向移动 + 逐轴碰撞 | 斜向可走、贴墙滑行不卡角；含追随者动画修复与传送后行走死机修复 |
 | `low_encounter` | 低遇敌率曲线 | 判定值 ≤4 不变；>4 时 `4 + (原值-4)/8`。依赖 `8dir_axis_collision` |
-| `investigate_2r` | 2R 调查框迁移（匿名大佬开发） | 二代式对话框与调查：A 空查气泡、X 详情、L/R 分类、A 键动作循环 |
-| `catalog` | 图鉴功能（匿名大佬开发） | 双屏图鉴：怪物 / 战车装备 / 人类装备 / 说明 |
+| `guide_2r_catalog` | 图鉴 + 2R 调查框（匿名大佬开发） | 双屏图鉴 + 二代式对话框调查（A 空查气泡、X 详情、L/R 分类、A 键动作循环） |
 
-后两项由**同一个第三方补丁包**提供（作者：815），已内置在 `vendor/mm3_guide/`，
-**无需另外准备脚本或目录**；勾选任意一项，两者会一起安装（界面里也会自动联动）。
+最后一项是**同一个第三方补丁包**（作者：815），已内置在 `vendor/mm3_guide/`，
+**不需要另外准备脚本或目录**；补丁本身不提供分项开关，因此图鉴与 2R 调查框作为一项功能一起安装。
 
 ## 可视化界面
 
@@ -101,7 +100,7 @@ NDS 的 ARM9 区是"明文引导桩 + 反向 LZ77 压缩块"。本工具：
 用 `tools/make_release.py` 一条命令生成，和手做的一模一样：
 
 ```bash
-python tools/make_release.py --rom 纯净ROM.nds --version 1.2   --tag "斜向移动_遇敌优化_2R对话框_图鉴"   --features 8dir_axis_collision,low_encounter   --guide "…/三代图鉴与调查补丁工具815/三代图鉴与调查补丁工具815"   --outdir C:\Games\MM3
+python tools/make_release.py --rom 纯净ROM.nds --version 1.2   --tag "斜向移动_遇敌优化_2R对话框_图鉴"   --features 8dir_axis_collision,low_encounter,guide_2r_catalog   --outdir C:\Games\MM3
 ```
 
 后续版本号在 1.1 基础上递增（1.2、1.3 …）。同样的输入会得到同样的 SHA-256

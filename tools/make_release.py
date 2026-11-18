@@ -102,7 +102,7 @@ def main(argv=None):
         lines.append("  %d. %s" % (i, f["label"]))
         if f.get("description"):
             lines.append("     " + f["description"])
-    if patch_mod.bundles_of(features, selected) and not any(i in selected for i in ("catalog", "investigate_2r")):
+    if patch_mod.bundles_of(features, selected) and "guide_2r_catalog" not in selected:
         lines.append("  %d. 图鉴与调查（第三方）" % (len(selected) + 1))
         lines.append("     双屏图鉴、二代式字体与对话框、X 详情、L/R 分类、A 键动作循环、"
                      "普通地图空查气泡。")
