@@ -1,0 +1,84 @@
+# -*- coding: utf-8 -*-
+"""命令行入口：python -m modkit.cli --rom 原版.nds --out 输出.nds --features a,b
+
+可选 --guide <第三方图鉴补丁目录>：先调用该目录里的 install_mm3_patch.py 安装图鉴，
+再在它的输出上叠加本工具的功能（顺序很重要：图鉴要求"未安装图鉴的底本"）。
+"""
+import argparse
+import os
+import subprocess
+import sys
+import tempfile
+
+from . import patch as patch_mod
+from . import rom as rom_mod
+
+
+def _run_guide(installer_dir, rom_bytes, log):
+    """调用第三方图鉴安装器，返回安装后的 ROM 字节。"""
+    script = os.path.join(installer_dir, "install_mm3_patch.py")
+    if not os.path.isfile(script):
+        raise SystemExit("找不到 %s" % script)
+    with tempfile.TemporaryDirectory() as tmp:
+        src = os.path.join(tmp, "in.nds")
+        dst = os.path.join(tmp, "out.nds")
+        with open(src, "wb") as fp:
+            fp.write(rom_mod.pad_to_64m(rom_bytes))
+        cmd = [sys.executable, "-B", script, src, "--output", dst]
+        log("  调用第三方安装器：%s" % " ".join(cmd[1:]))
+        env = dict(os.environ, PYTHONIOENCODING="utf-8")
+        proc = subprocess.run(cmd, cwd=installer_dir, env=env,
+                              capture_output=True, text=True, encoding="utf-8", errors="replace")
+        tail = (proc.stdout or "").strip().splitlines()[-3:]
+        for line in tail:
+            log("  | " + line)
+        if proc.returncode != 0 or not os.path.isfile(dst):
+            raise SystemExit("图鉴安装失败（返回码 %d）" % proc.returncode)
+        with open(dst, "rb") as fp:
+            return fp.read()
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="MM3 汉化版 ROM 补丁工具箱")
+    ap.add_argument("--rom", help="输入 ROM")
+    ap.add_argument("--out", help="输出 ROM")
+    ap.add_argument("--features", default="", help="逗号分隔的功能 id")
+    ap.add_argument("--guide", default="", help="第三方图鉴补丁目录（可选）")
+    ap.add_argument("--list", action="store_true", help="列出可用功能")
+    args = ap.parse_args(argv)
+
+    features = patch_mod.load_features()
+    if args.list or not (args.rom and args.out):
+        for f in features:
+            print("%-26s %s" % (f["id"], f["label"]))
+        return 0 if args.list else 2
+
+    def log(msg):
+        print(msg)
+
+    base = rom_mod.read_rom(args.rom)
+    log("输入：%s（%d 字节）" % (args.rom, len(base)))
+
+    if args.guide:
+        base = _run_guide(args.guide, base, log)
+        log("图鉴补丁已安装（%d 字节）" % len(base))
+
+    image = rom_mod.decode_image(base)
+    log("ARM9 镜像：%d 字节" % len(image))
+
+    selected = [s.strip() for s in args.features.split(",") if s.strip()]
+    image, done = patch_mod.apply_features(image, features, selected)
+    if selected:
+        for item in done:
+            log("已应用：%s（%d 字节）" % (item["label"], item["bytes"]))
+
+    out, info = rom_mod.rebuild_rom(base, image)
+    with open(args.out, "wb") as fp:
+        fp.write(out)
+    log("输出：%s（%d 字节，压缩区 a=0x%X C=0x%X slack=%d）"
+        % (args.out, len(out), info["a"], info["c"], info["slack"]))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,22 @@
+{
+ "name": "low_encounter_curve",
+ "base": 33554432,
+ "runs": [
+  {
+   "offset": 33599456,
+   "old": "02d00348084010807047c04696ffff02feff0000",
+   "new": "042804d904384008400840080430041cff207047"
+  },
+  {
+   "offset": 34324126,
+   "old": "041cff20",
+   "new": "4ff79ff8"
+  }
+ ],
+ "id": "low_encounter",
+ "label": "低遇敌率曲线（高遇敌区域减半）",
+ "description": "判定值<=4 不变；>4 时 4+(原值-4)/8。需先应用八方向补丁（依赖其代码布局）。",
+ "requires": [
+  "8dir_axis_collision"
+ ]
+}

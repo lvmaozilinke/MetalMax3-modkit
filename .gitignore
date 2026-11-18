@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+rom/
+*.nds
+*.sav
+*.ml*
+dist/
+build/

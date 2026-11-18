@@ -1,0 +1,80 @@
+# -*- coding: utf-8 -*-
+"""MM3 汉化版 ROM 补丁工具箱 —— ROM 读取、ARM9 解码/重打包。
+
+NDS 卡带的 ARM9 区通常是"明文引导桩 + 反向 LZ77 压缩块"。这里只做两件事：
+  * decode_rom()  把 ROM 里的 ARM9 区解成内存镜像（0x02000000 起）
+  * rebuild_rom() 把改过的镜像重新压缩回 ROM（保持区大小不变）
+"""
+import struct
+
+from . import pack
+
+
+def read_rom(path):
+    with open(path, "rb") as fp:
+        return bytearray(fp.read())
+
+
+def rom_region(rom):
+    """返回 (rom 内偏移, 声明大小, 压缩区字节)。"""
+    off, size, region = pack.rom_arm9_region(bytes(rom))
+    return off, size, region
+
+
+def decode_image(rom):
+    """把 ROM 的 ARM9 区解成镜像 bytes（长度即真实 ARM9 镜像大小）。"""
+    off, size, region = rom_region(rom)
+    return pack.decode(region)
+
+
+def _compress_suffix(image, a, max_chain=512, lazy=True):
+    tail = image[a:]
+    tokens = pack._lz77_tokens(tail[::-1], max_chain=max_chain, lazy=lazy)
+    stored = pack._pack_tokens(tokens)
+    return stored, len(stored) + 9
+
+
+def build_region(image, arm9_size, max_chain=512, lazy=True):
+    """把镜像重新打包成"区大小固定"的压缩区（返回区字节与信息）。"""
+    cand = None
+    lo, hi = 0x4000, arm9_size
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        stored, total = _compress_suffix(image, mid, max_chain, lazy)
+        if mid + total <= arm9_size:
+            cand = (mid, stored, total)
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    if cand is None:
+        raise SystemExit("镜像太大，装不进原 ARM9 区")
+    a, stored, total = cand
+    p = len(image) - a
+    region = stored[::-1] + b"\xff" + struct.pack("<II", total | (pack.EXTRA << 24), p - total)
+    assert len(region) == total
+    out = bytearray(b"\xff" * arm9_size)
+    out[:a] = image[:a]
+    out[a:a + total] = region
+    return bytes(out), {"a": a, "c": total, "slack": arm9_size - a - total}
+
+
+def rebuild_rom(rom, image):
+    """把 image 写回 ROM，返回新的 ROM bytes。
+
+    区大小取 ROM 头里声明的值；写回后校验解码结果与 image 完全一致。
+    """
+    off, size, _ = rom_region(rom)
+    region, info = build_region(bytes(image), size)
+    back = pack.decode(bytes(region))
+    if back != bytes(image):
+        raise SystemExit("重打包自检失败：解码结果与镜像不一致")
+    out = bytearray(rom)
+    out[off:off + size] = region
+    return bytes(out), info
+
+
+def pad_to_64m(rom):
+    """部分工具（如第三方图鉴补丁）要求 ROM 正好 64MiB。不足时用 0xFF 补齐。"""
+    if len(rom) >= 0x4000000:
+        return rom
+    return bytes(rom) + b"\xff" * (0x4000000 - len(rom))
