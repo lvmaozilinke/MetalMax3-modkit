@@ -39,6 +39,10 @@ def _run_guide(installer_dir, rom_bytes, log):
 
 
 def main(argv=None):
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
     ap = argparse.ArgumentParser(description="MM3 汉化版 ROM 补丁工具箱")
     ap.add_argument("--rom", help="输入 ROM")
     ap.add_argument("--out", help="输出 ROM")
