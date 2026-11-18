@@ -13,7 +13,7 @@ from modkit import guide as guide_mod
 from modkit import patch as patch_mod
 from modkit import rom as rom_mod
 
-BASE_HINT = "66,103,592 字节的汉化底本（与 1.1 版相同）"
+BASE_HINT = "汉化版底本（66,103,592 字节的联机修复版，或 64MiB 的泛游系原版）"
 
 
 class App(tk.Tk):

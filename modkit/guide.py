@@ -30,6 +30,18 @@ def install(rom_bytes, log=print):
     """调用第三方安装器，返回安装后的 ROM 字节。"""
     if not available():
         raise SystemExit("内置图鉴补丁缺失（vendor/mm3_guide/install_mm3_patch.py）")
+
+    # 先认底本：图鉴补丁只支持这一份汉化底本（ARM9 镜像指纹一致）
+    try:
+        image = rom_mod.decode_image(rom_bytes)
+    except Exception:
+        image = None
+    if image is not None:
+        fp = rom_mod.arm9_fingerprint(image)
+        if fp != rom_mod.SUPPORTED_ARM9_SHA256:
+            raise GuideIncompatible(
+                "这不是图鉴补丁支持的汉化底本（ARM9 指纹 %s…）。"
+                "常见原因是英文翻译版或其它汉化版本；请改用原汉化底本。" % fp[:16])
     with tempfile.TemporaryDirectory() as tmp:
         src = os.path.join(tmp, "in.nds")
         dst = os.path.join(tmp, "out.nds")

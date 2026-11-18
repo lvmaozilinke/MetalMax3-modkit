@@ -21,6 +21,11 @@ def rom_region(rom):
     return off, size, region
 
 
+def arm9_fingerprint(image):
+    import hashlib
+    return hashlib.sha256(bytes(image)).hexdigest()
+
+
 def decode_image(rom):
     """把 ROM 的 ARM9 区解成镜像 bytes（长度即真实 ARM9 镜像大小）。"""
     off, size, region = rom_region(rom)
@@ -74,6 +79,9 @@ def rebuild_rom(rom, image):
 
 
 CAP = 0x4000000
+
+# 受支持的汉化底本的 ARM9 镜像指纹（66MB 联机修复版与 64MiB 泛游系原版都是它）
+SUPPORTED_ARM9_SHA256 = "087c7a88c54039b498092e24121c23fb9ff2afb7764fde4edda2170d575fe2bb"
 
 
 def normalize_for_guide(rom):

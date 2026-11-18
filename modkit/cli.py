@@ -76,9 +76,8 @@ def main(argv=None):
             base = guide_mod.install(base, log)
         except guide_mod.GuideIncompatible as exc:
             log("图鉴与调查补丁安装失败：%s" % exc)
-            log("原因：这份 ROM 不是图鉴补丁支持的底本（异版汉化或容器布局不同，比如 64MiB 的"
-                "「泛游系&游趣星&α聯合漢化組」版本）。")
-            log("可用底本：66,103,592 字节的汉化版（与 1.1 版相同）。")
+            log("可用底本：汉化版（66,103,592 字节的联机修复版，或 64MiB 的泛游系原版）。")
+            log("英文翻译版 / 其它汉化版本的 ARM9 不同，无法直接套用这份图鉴补丁。")
             if not args.allow_guide_failure:
                 raise SystemExit("已停止。加 --allow-guide-failure 可跳过图鉴、只装其它功能。")
             log("按 --allow-guide-failure 继续，跳过图鉴补丁。")
