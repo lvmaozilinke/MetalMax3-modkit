@@ -34,7 +34,10 @@ def install(rom_bytes, log=print):
         src = os.path.join(tmp, "in.nds")
         dst = os.path.join(tmp, "out.nds")
         with open(src, "wb") as fp:
-            fp.write(rom_mod.pad_to_64m(rom_bytes))
+            prepared, note = rom_mod.normalize_for_guide(rom_bytes)
+            if note:
+                log("  | 底本规整：%s" % note)
+            fp.write(prepared)
         env = dict(os.environ, PYTHONIOENCODING="utf-8")
         cmd = [sys.executable, "-B", INSTALLER, src, "--output", dst]
         proc = subprocess.run(cmd, cwd=VENDOR_DIR, env=env, capture_output=True,

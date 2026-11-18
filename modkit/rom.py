@@ -73,6 +73,43 @@ def rebuild_rom(rom, image):
     return bytes(out), info
 
 
+CAP = 0x4000000
+
+
+def normalize_for_guide(rom):
+    """规整 ROM，使第三方图鉴补丁能够接受（64MiB + 有效的 RSA 块偏移）。"""
+    import struct
+
+    data = bytearray(rom)
+    note = ""
+    if len(data) < CAP:
+        note = "补齐到 64MiB"
+        data += bytes([0xFF]) * (CAP - len(data))
+    elif len(data) > CAP:
+        raise SystemExit("ROM 大于 64MiB（%d 字节），无法处理" % len(data))
+
+    rsa = struct.unpack_from("<I", data, 0x1000)[0]
+    if 0x4000 <= rsa and rsa + 0x88 <= len(data):
+        block = bytes(data[rsa:rsa + 0x88])
+        if all(b in (0x00, 0xFF) for b in block):
+            return bytes(data), note or "RSA 块已有效"
+
+    candidates = []
+    if len(rom) != len(data):
+        candidates.append(len(rom))
+    candidates.append(len(data) - 0x88)
+    for cand in candidates:
+        if cand < 0x4000 or cand + 0x88 > len(data):
+            continue
+        if all(b == 0xFF for b in data[cand:cand + 0x88]):
+            struct.pack_into("<I", data, 0x1000, cand)
+            data[cand:cand + 0x88] = bytes(0x88)
+            note = (note + "；" if note else "") + "重建 RSA 块位置（0x%X）" % cand
+            return bytes(data), note
+
+    raise SystemExit("找不到可放置 RSA 块的空白区域，无法规整这份 ROM")
+
+
 def pad_to_64m(rom):
     """部分工具（如第三方图鉴补丁）要求 ROM 正好 64MiB。不足时用 0xFF 补齐。"""
     if len(rom) >= 0x4000000:
