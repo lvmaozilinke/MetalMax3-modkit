@@ -18,5 +18,6 @@
  "description": "判定值<=4 不变；>4 时 4+(原值-4)/8。需先应用八方向补丁（依赖其代码布局）。",
  "requires": [
   "8dir_axis_collision"
- ]
+ ],
+ "order": 20
 }

@@ -1,0 +1,10 @@
+{
+  "package": "ndspy",
+  "version": "4.2.0",
+  "files": 35,
+  "license_files": [
+    "vendor/LICENSE"
+  ],
+  "source_distribution": "Installed ndspy Python source copied without bytecode or binary wheels",
+  "requires_network": false
+}

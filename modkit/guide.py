@@ -1,0 +1,47 @@
+# -*- coding: utf-8 -*-
+"""内置的第三方「图鉴与调查」补丁包调用。
+
+补丁由 815 制作，原样收录在 vendor/mm3_guide/。它要求输入 ROM 正好 64MiB、
+且是未安装图鉴的同一汉化底本；因此这里先补齐到 64MiB，再调用它的安装器，
+最后把安装结果交回给上层（后续可以继续叠加本工具箱的功能）。
+"""
+import os
+import subprocess
+import sys
+import tempfile
+
+from . import rom as rom_mod
+
+VENDOR_DIR = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "vendor", "mm3_guide")
+INSTALLER = os.path.join(VENDOR_DIR, "install_mm3_patch.py")
+
+
+def available():
+    return os.path.isfile(INSTALLER)
+
+
+def install(rom_bytes, log=print):
+    """调用第三方安装器，返回安装后的 ROM 字节。"""
+    if not available():
+        raise SystemExit("内置图鉴补丁缺失（vendor/mm3_guide/install_mm3_patch.py）")
+    with tempfile.TemporaryDirectory() as tmp:
+        src = os.path.join(tmp, "in.nds")
+        dst = os.path.join(tmp, "out.nds")
+        with open(src, "wb") as fp:
+            fp.write(rom_mod.pad_to_64m(rom_bytes))
+        env = dict(os.environ, PYTHONIOENCODING="utf-8")
+        cmd = [sys.executable, "-B", INSTALLER, src, "--output", dst]
+        proc = subprocess.run(cmd, cwd=VENDOR_DIR, env=env, capture_output=True,
+                              text=True, encoding="utf-8", errors="replace")
+        for line in (proc.stdout or "").strip().splitlines()[-4:]:
+            log("  | " + line)
+        if proc.returncode != 0 or not os.path.isfile(dst):
+            detail = (proc.stderr or proc.stdout or "").strip().splitlines()[-2:]
+            raise SystemExit("图鉴与调查补丁安装失败（返回码 %d）%s"
+                             % (proc.returncode, ("：" + " ".join(detail)) if detail else ""))
+        with open(dst, "rb") as fp:
+            data = fp.read()
+    log("图鉴与调查补丁已安装（%d 字节）" % len(data))
+    return data

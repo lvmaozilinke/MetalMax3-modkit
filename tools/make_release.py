@@ -24,6 +24,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from modkit import cli as cli_mod
+from modkit import guide as guide_mod
 from modkit import patch as patch_mod
 from modkit import rom as rom_mod
 
@@ -50,7 +51,7 @@ def main(argv=None):
     ap.add_argument("--tag", default="斜向移动_遇敌优化_2R对话框_图鉴",
                     help="文件夹/文件名里的功能标签")
     ap.add_argument("--features", default="", help="逗号分隔的功能 id")
-    ap.add_argument("--guide", default="", help="第三方图鉴补丁目录（可选）")
+    ap.add_argument("--guide", default="", help="（兼容保留）外部第三方补丁目录；默认用内置包")
     ap.add_argument("--outdir", required=True, help="版本文件夹放在哪个目录下")
     ap.add_argument("--credits", default=DEFAULT_CREDITS)
     ap.add_argument("--homepage", default=DEFAULT_HOMEPAGE)
@@ -67,10 +68,10 @@ def main(argv=None):
     base = rom_mod.read_rom(args.rom)
     print("输入：%s（%d 字节）" % (args.rom, len(base)))
     if args.guide:
-        def log(msg):
-            print(msg)
-        base = cli_mod._run_guide(args.guide, base, log)
+        base = cli_mod._run_guide(args.guide, base, print)
         print("图鉴补丁已安装（%d 字节）" % len(base))
+    elif patch_mod.bundles_of(features, selected):
+        base = guide_mod.install(base, print)
 
     image = rom_mod.decode_image(base)
     image, _ = patch_mod.apply_features(image, features, selected)
@@ -101,7 +102,7 @@ def main(argv=None):
         lines.append("  %d. %s" % (i, f["label"]))
         if f.get("description"):
             lines.append("     " + f["description"])
-    if args.guide:
+    if patch_mod.bundles_of(features, selected) and not any(i in selected for i in ("catalog", "investigate_2r")):
         lines.append("  %d. 图鉴与调查（第三方）" % (len(selected) + 1))
         lines.append("     双屏图鉴、二代式字体与对话框、X 详情、L/R 分类、A 键动作循环、"
                      "普通地图空查气泡。")

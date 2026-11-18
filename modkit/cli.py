@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 
+from . import guide as guide_mod
 from . import patch as patch_mod
 from . import rom as rom_mod
 
@@ -63,14 +64,16 @@ def main(argv=None):
     base = rom_mod.read_rom(args.rom)
     log("输入：%s（%d 字节）" % (args.rom, len(base)))
 
+    selected = [s.strip() for s in args.features.split(",") if s.strip()]
     if args.guide:
         base = _run_guide(args.guide, base, log)
         log("图鉴补丁已安装（%d 字节）" % len(base))
+    elif patch_mod.bundles_of(features, selected):
+        base = guide_mod.install(base, log)
 
     image = rom_mod.decode_image(base)
     log("ARM9 镜像：%d 字节" % len(image))
 
-    selected = [s.strip() for s in args.features.split(",") if s.strip()]
     image, done = patch_mod.apply_features(image, features, selected)
     if selected:
         for item in done:

@@ -1,0 +1,259 @@
+{
+  "schema": 1,
+  "date": "2026-11-18",
+  "patch": "MM3_CN_815",
+  "files": [
+    {
+      "path": "assets/help_itcm.bin",
+      "bytes": 652,
+      "sha256": "d1065a89a7f61c019b4843bb4bab550b15d1ea1ff1041cf6427d8e6a25d359d8"
+    },
+    {
+      "path": "assets/PIC749.TEX",
+      "bytes": 19160,
+      "sha256": "a58bac5b553e5dfef8f6c1616c6a4872d7a82d648d689b76f1aa22bfb8b6e60b"
+    },
+    {
+      "path": "assets/PIC750.TEX",
+      "bytes": 904,
+      "sha256": "9e0140d3afc6a6946d7a48f3b75a9aca9328b64af9a9ea16326744637dc8f22e"
+    },
+    {
+      "path": "assets/PIC751.TEX",
+      "bytes": 904,
+      "sha256": "303d9983a15fd263fddad26fc3dd28472e945c70ac548104433437d8b9f17530"
+    },
+    {
+      "path": "assets/PIC752.TEX",
+      "bytes": 904,
+      "sha256": "aaee6fcbdcff800d1dd8dfbe148a5c000af64dddc6c059e2a64827b78cd4a77c"
+    },
+    {
+      "path": "assets/resident815.bin",
+      "bytes": 176352,
+      "sha256": "4c4dc196af8f7f9b32e95009670bb84e9489485f60562cd4504f509a18b3bad1"
+    },
+    {
+      "path": "assets/ui_glyphs.json",
+      "bytes": 831,
+      "sha256": "783bb3a417ae430a7a2a9d45d237613fbc53e727e8898ad14a0d733f76059505"
+    },
+    {
+      "path": "blz.py",
+      "bytes": 3665,
+      "sha256": "15514e70f28657075ed102363d15427a746a326cc0561c395ee15c1314b042fc"
+    },
+    {
+      "path": "install_mm3_patch.py",
+      "bytes": 22273,
+      "sha256": "788ae32e0d9c207867b0c0b07227aed76a9bb6b7c4e7e1665b44610f32a83213"
+    },
+    {
+      "path": "portable_resources.py",
+      "bytes": 16495,
+      "sha256": "a85f194f9f8cbc4a634ec6dde5dbbcf8e03ce0eaa4ff006e7dff066fc796668c"
+    },
+    {
+      "path": "profile_manifest.json",
+      "bytes": 37999,
+      "sha256": "b19e269e70257cdb685bb4d27ec0d411a75b6fb45dda8f5ab38af6fce3de24b4"
+    },
+    {
+      "path": "vendor/DEPENDENCY.json",
+      "bytes": 247,
+      "sha256": "ba5c2bf06c02608287592f927ef386081656f3c8357b0f44a7cbe0c8ab4ced86"
+    },
+    {
+      "path": "vendor/LICENSE",
+      "bytes": 35148,
+      "sha256": "8b1ba204bb69a0ade2bfcf65ef294a920f6bb361b317dba43c7ef29d96332b9b"
+    },
+    {
+      "path": "vendor/ndspy/__init__.py",
+      "bytes": 2501,
+      "sha256": "c6590f5abcf63eac62339f2abb176d72d54f9ffe7e628044b548915149ca59ed"
+    },
+    {
+      "path": "vendor/ndspy/_common.py",
+      "bytes": 10655,
+      "sha256": "85a6422ae23edc38f9a6016d9c8746adee5a76735f2d518abde139b748a5e08c"
+    },
+    {
+      "path": "vendor/ndspy/_lzCommon.py",
+      "bytes": 4351,
+      "sha256": "0cf8c6f186a8fc44f0e657a5b4ca6c8f25c6ca9301b698fd7181f0782bd4b255"
+    },
+    {
+      "path": "vendor/ndspy/bmg.py",
+      "bytes": 15856,
+      "sha256": "7520f503f916aacf9a20af5b432799a6782a304d4839be25622b44197133165c"
+    },
+    {
+      "path": "vendor/ndspy/bnbl.py",
+      "bytes": 5109,
+      "sha256": "2dfecc8a2eee87ff131966efb685b4190fe41de66daeeef062646a7d0d81bbef"
+    },
+    {
+      "path": "vendor/ndspy/bncl.py",
+      "bytes": 3332,
+      "sha256": "f83d5c77c3cf2341df8644c2914ff631d3dddb1bfb60193e7d28b0da4676bb4c"
+    },
+    {
+      "path": "vendor/ndspy/code.py",
+      "bytes": 14897,
+      "sha256": "f9867fcca6a9c738b946ee4a57019dc80f3b1275c23c44e037dc16bfaba543e3"
+    },
+    {
+      "path": "vendor/ndspy/codeCompression.py",
+      "bytes": 12624,
+      "sha256": "977513a94e20bee7d61b522764182c8e680dc48b3b4588d2fcbf5f4804d178a3"
+    },
+    {
+      "path": "vendor/ndspy/color.py",
+      "bytes": 12691,
+      "sha256": "871050a93ef883de33cce73b9c98479521b6cbb7fc1bef94ce49855b1b6fb0c7"
+    },
+    {
+      "path": "vendor/ndspy/extras/__init__.py",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "vendor/ndspy/extras/_imageTexeler.py",
+      "bytes": 15977,
+      "sha256": "2e2d7624e85026004d2770c2aaa716c70678d4f8cb1aa4c21588fb6b5bb0e18c"
+    },
+    {
+      "path": "vendor/ndspy/extras/music.py",
+      "bytes": 30738,
+      "sha256": "05a6900f1500f76d0b3eb4692a5a19ec5fef7ec70013350128b63f86532be367"
+    },
+    {
+      "path": "vendor/ndspy/extras/soundEffect.py",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "vendor/ndspy/extras/textureEncoding.py",
+      "bytes": 21460,
+      "sha256": "060b4f9d28005a1c9b436391964b29e2de29095d54c4276f970238946d0308dc"
+    },
+    {
+      "path": "vendor/ndspy/extras/wbmgt/__init__.py",
+      "bytes": 2052,
+      "sha256": "9c59d4a00a00280645be92d11aeb34fe2fb5830e293aacb396674d2a739ed8ea"
+    },
+    {
+      "path": "vendor/ndspy/extras/wbmgt/_common.py",
+      "bytes": 989,
+      "sha256": "d74e2187d76f714611ebde007b61561f230b0ca3c6f18a1750e8087b17ee62ed"
+    },
+    {
+      "path": "vendor/ndspy/extras/wbmgt/_load.py",
+      "bytes": 26429,
+      "sha256": "896017d039cf7ce2986f204c36fdf5f3be929542691720bff9fffd5466664c28"
+    },
+    {
+      "path": "vendor/ndspy/extras/wbmgt/_save.py",
+      "bytes": 10463,
+      "sha256": "7c666cb910fae9d1509d51f1eeadabae454bc438d4370a5655192886819f2539"
+    },
+    {
+      "path": "vendor/ndspy/fnt.py",
+      "bytes": 13976,
+      "sha256": "4ee2ab71ba0ea3ca52f33b6785c59071461019b3bf1168d35a57ad00480cbdde"
+    },
+    {
+      "path": "vendor/ndspy/graphics2D.py",
+      "bytes": 15872,
+      "sha256": "7e74b83852b3928456425d779000f04b85db943bade70870a4273124241e647f"
+    },
+    {
+      "path": "vendor/ndspy/lz10.py",
+      "bytes": 5714,
+      "sha256": "322fba9f1ccc6daef9f7526a9bdb96fe35d2afd2a16997f6851c9e4b262efc91"
+    },
+    {
+      "path": "vendor/ndspy/model.py",
+      "bytes": 21582,
+      "sha256": "a62f5c2b2721e251eaa072480fa55bd6d5507e97e788fc99158bbee2fbf577c0"
+    },
+    {
+      "path": "vendor/ndspy/narc.py",
+      "bytes": 7215,
+      "sha256": "b805b9bbee9c05cc6244a2a010eba8efdc31cfff55a7bde24d268c2b90468255"
+    },
+    {
+      "path": "vendor/ndspy/rom.py",
+      "bytes": 22660,
+      "sha256": "cbcf8a4607db9af00f4e97ed519e476c5f8e771614e0a1f29c6e67aef1afd78f"
+    },
+    {
+      "path": "vendor/ndspy/soundArchive.py",
+      "bytes": 31471,
+      "sha256": "ef2cac84ea65c9e4cef9b46b1f0e1ff4fc40ee0ea48b41e9cdfca9a1bae1d762"
+    },
+    {
+      "path": "vendor/ndspy/soundBank.py",
+      "bytes": 27323,
+      "sha256": "32425694c986e4d7739913b351a9476a8cb1572437b5702fc1fcacaf5aeaa807"
+    },
+    {
+      "path": "vendor/ndspy/soundGroup.py",
+      "bytes": 4178,
+      "sha256": "26203675dd820d2d7795d084bcadbd402db03e1dea4f94f646174cda7e194288"
+    },
+    {
+      "path": "vendor/ndspy/soundSequence.py",
+      "bytes": 48487,
+      "sha256": "8ac66df64bdcb00c3f4e651d86b24ed00b30b84c24ee2dd919313836df162b30"
+    },
+    {
+      "path": "vendor/ndspy/soundSequenceArchive.py",
+      "bytes": 11692,
+      "sha256": "1d563c8c9249457a84160a9b3119be4a544ea5ad905a501bdb34797b891b99b4"
+    },
+    {
+      "path": "vendor/ndspy/soundSequencePlayer.py",
+      "bytes": 1566,
+      "sha256": "5a806ca5f4182a3826fa38f3e757503aacea2aac474886a12e9be6de0c82d8c5"
+    },
+    {
+      "path": "vendor/ndspy/soundStream.py",
+      "bytes": 10413,
+      "sha256": "ff52d15809ace9364ec28245b64b49327f8423c67e54441ba2cf8b1965d46fc6"
+    },
+    {
+      "path": "vendor/ndspy/soundStreamPlayer.py",
+      "bytes": 1337,
+      "sha256": "12386ee128e5cc67917acc47f6cf99d54269b986fa63d87b47d50a0a8a861c61"
+    },
+    {
+      "path": "vendor/ndspy/soundWave.py",
+      "bytes": 4931,
+      "sha256": "e8147780f5daa05eeedd01fdd3797876d6437d54cf95fbe98c308c1ce7602a67"
+    },
+    {
+      "path": "vendor/ndspy/soundWaveArchive.py",
+      "bytes": 5107,
+      "sha256": "af96e6c6d26b7bb3f51e23f1ed9160ef494f66352374e7dde88f7cc2c34fc1db"
+    },
+    {
+      "path": "vendor/ndspy/texture.py",
+      "bytes": 26474,
+      "sha256": "c6a172d88728ae19199fd1457c85689bd490898da04037f94253201129b538d1"
+    },
+    {
+      "path": "先读我.txt",
+      "bytes": 3343,
+      "sha256": "fa49d1eb455552b06c477cab28aee749c5826962f98c50e49bef26b08b5af40b"
+    },
+    {
+      "path": "应用补丁.cmd",
+      "bytes": 1059,
+      "sha256": "d1af0721a2b22021b6bbbcdd45b9e3aed6c9430798822c11c2d646cac0ee5ef0"
+    }
+  ],
+  "self_excluded_to_avoid_recursive_hash": true,
+  "no_ROM_or_save_included": true
+}

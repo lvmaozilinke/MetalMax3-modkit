@@ -38,7 +38,9 @@ def load_features():
         data.setdefault("label", data["id"])
         data.setdefault("description", "")
         data.setdefault("requires", [])
+        data.setdefault("kind", "bytes")
         items.append(data)
+    items.sort(key=lambda d: (d.get("order", 1000), d["id"]))
     return items
 
 
@@ -59,6 +61,17 @@ def _apply_runs(image, feature):
         image[off:off + len(new)] = new
         changed += len(new)
     return changed
+
+
+def bundles_of(features, selected):
+    """返回选中项里需要"内置补丁包"的功能 id 列表。"""
+    by_id = {f["id"]: f for f in features}
+    out = []
+    for fid in selected:
+        f = by_id.get(fid)
+        if f is not None and f.get("kind") == "bundle" and f.get("bundle") not in out:
+            out.append(f["bundle"])
+    return out
 
 
 def apply_features(image, features, selected):
@@ -83,5 +96,12 @@ def apply_features(image, features, selected):
 
     done_ids = set()
     for fid in selected:
+        feature = by_id.get(fid)
+        if feature is not None and feature.get("kind") == "bundle":
+            # 由内置第三方补丁包提供，字节层不需要额外操作
+            if fid not in done_ids:
+                done_ids.add(fid)
+                done.append({"id": fid, "label": feature["label"], "bytes": 0, "bundle": True})
+            continue
         run(fid, [])
     return image, done
