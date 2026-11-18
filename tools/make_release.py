@@ -5,7 +5,7 @@
     python tools/make_release.py \
         --rom 纯净ROM.nds --version 1.2 \
         --features 8dir_axis_collision,low_encounter \
-        --guide "三代图鉴与调查补丁工具815/三代图鉴与调查补丁工具815" \
+        --guide "<图鉴补丁目录>" \
         --outdir C:\\Games\\MM3
 
 产物（与 1.1 版本同样的结构）：
@@ -34,7 +34,7 @@ CHEATS = os.path.join(ROOT, "data", "cheats_common.txt")
 
 DEFAULT_CREDITS = """  · 主角功能（八方向、逐轴碰撞、追随者动画、传送修复、遇敌曲线）：本仓库作者
   · 另一位不愿具名的大佬：多个版本的功能与测试
-  · 图鉴与调查补丁：815（第三方，本包已按原作者的安装器合成，版权归原作者）"""
+  · 图鉴与调查补丁：匿名开发者提供（本包按原作者安装器合成，版权归原作者）"""
 
 DEFAULT_HOMEPAGE = """https://wwazj.lanzouc.com/b00wo14gfe
   密码:37cl"""
