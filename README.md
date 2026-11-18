@@ -86,13 +86,35 @@ NDS 的 ARM9 区是"明文引导桩 + 反向 LZ77 压缩块"。本工具：
 
 因此**不会改变 ROM 结构、不会动存档、也不依赖第三方工具的函数偏移**。
 
+## 发布版本文件夹（约定）
+
+每个版本一个文件夹，结构固定：
+
+```
+重装机兵3(<版本>)-汉化-<功能标签>/
+    重装机兵3(<版本>)-汉化-<功能标签>.nds
+    金手指.txt                  ← 只放代码
+    贡献者及功能说明.txt         ← 功能列表 + 贡献者 + 版本/哈希
+```
+
+用 `tools/make_release.py` 一条命令生成，和手做的一模一样：
+
+```bash
+python tools/make_release.py --rom 纯净ROM.nds --version 1.2   --tag "斜向移动_遇敌优化_2R对话框_图鉴"   --features 8dir_axis_collision,low_encounter   --guide "…/三代图鉴与调查补丁工具815/三代图鉴与调查补丁工具815"   --outdir C:\Games\MM3
+```
+
+后续版本号在 1.1 基础上递增（1.2、1.3 …）。同样的输入会得到同样的 SHA-256
+（已验证：1.1 的输出哈希与手工版一致）。
+
 ## 目录
 
 ```
 modkit/     核心：pack.py（LZ 编解码）、rom.py（解码/重打包）、patch.py（功能加载与应用）、cli.py
 features/   功能脚本（一个功能一个 JSON）
 gui.py      Windows 可视化界面
-tools/      make_feature.py —— 由两个镜像生成功能 JSON
+tools/      make_feature.py（由镜像生成功能 JSON）、make_release.py（生成版本文件夹）
+templates/  版本说明模板
+data/       通用金手指（只含代码）
 ```
 
 ## 许可与致谢
