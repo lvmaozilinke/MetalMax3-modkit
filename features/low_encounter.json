@@ -19,5 +19,7 @@
  "requires": [
   "8dir_axis_collision"
  ],
- "order": 20
+ "order": 20,
+ "label_en": "Lower encounter rate (high-rate areas)",
+ "description_en": "Rate <= 4 unchanged; above that: 4 + (rate-4)/8. Requires the 8-way patch."
 }

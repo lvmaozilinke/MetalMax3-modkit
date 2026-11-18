@@ -6,5 +6,7 @@
  "kind": "bundle",
  "bundle": "guide",
  "order": 30,
- "runs": []
+ "runs": [],
+ "label_en": "Bestiary + 2R investigation box (anonymous dev)",
+ "description_en": "Dual-screen bestiary and 2R-style dialogue/investigation (A empty-check bubble, X details, L/R categories, A animation loop). Same third-party package; Chinese ROM only."
 }
