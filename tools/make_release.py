@@ -49,7 +49,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="生成版本发布文件夹")
     ap.add_argument("--rom", required=True, help="纯净底本 ROM")
     ap.add_argument("--version", required=True, help="版本号，如 1.2")
-    ap.add_argument("--tag", default="斜向移动_遇敌优化_2R对话框_图鉴",
+    ap.add_argument("--tag", default="斜向移动_遇敌优化_2R对话框_图鉴_共享货架",
                     help="文件夹/文件名里的功能标签")
     ap.add_argument("--features",
                     default="8dir_axis_collision,low_encounter,guide_2r_catalog,"
