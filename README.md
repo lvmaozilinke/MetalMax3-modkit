@@ -18,9 +18,36 @@
 | `8dir_axis_collision` | 八方向移动 + 逐轴碰撞 | ✅ | ✅ |
 | `low_encounter` | 低遇敌率曲线 | ✅ | ✅ |
 | `guide_2r_catalog` | 图鉴 + 2R 调查框（匿名开发者提供） | ✅ | ❌（见下） |
+| `cross_vehicle_equip` | 跨车装备（共享货架） | ✅ | ✅ |
 
-前两项只改 ARM9 代码，对两种 ROM 都适用；第三项来自一个第三方补丁包，
+前三项以外，`8dir_axis_collision`、`low_encounter` 与 `cross_vehicle_equip` 只改 ARM9 代码，
+对两种 ROM 都适用；`guide_2r_catalog` 来自一个第三方补丁包，
 其钩子、字体与图鉴资源都按中文底本制作，**只支持中文汉化版**。
+
+### 跨车装备（共享货架）
+
+打开某辆**在乘 / 牵引**车辆的装备界面时，插件会：
+
+1. 遍历队列里其它车辆的携带栏，把**类别匹配**的未装备物品搬进当前车的空栏位
+   （主炮 / 副炮 / S-E / C装置 / 引擎 / 底盘等所有类型通用）；
+2. 当前车没有空栏位时**不再搬**（不会覆盖任何东西）；
+3. 站在队列外的车库时**整段跳过**（不会误动物品）；
+4. 装上某件后，被替换下来的旧装备自动送回它**原来那辆车、那个栏位**；
+5. 点「不装备」时，借来的东西**先原样退回来源车**，再让游戏做它自己的
+   后备箱判定 —— 05 车真满时照常提示「后备箱已满」，不会留下卡住的物品。
+
+**不修改任何车辆属性**（后备箱容量等一个字节都不动）。
+
+记录表挂在 RAM 的固定位置，四个时机都会结算遗留记录：
+
+| 钩子 | 时机 | 动作 |
+| --- | --- | --- |
+| `0x0207BD68` | 装备列表构建 | 借入 |
+| `0x02082862` | 换装成功收尾 | 被换下的旧装备送回来源车 |
+| `0x020827EA` | 「不装备」的容量判定之前 | 借来的原样退回 |
+| `0x02083000` | 包裹菜单构建 | 借来的原样退回 |
+
+所以来回换几十次也不会把表撑满。
 
 ### 用法
 
@@ -72,6 +99,27 @@ python tools/make_release.py --rom 原版.nds --version 1.2 \
 ```
 
 同样的输入会得到同样的 SHA-256。
+
+### 免安装整合包（给不想装 Python 的人）
+
+仓库本身只放源码，**不含 `python.exe` / `Lib` / `DLLs` / `tcl`**。
+要给普通玩家时，用这个脚本打一个自带运行时的 zip：
+
+```bash
+python tools/make_bundle.py --version 1.2 --outdir dist
+```
+
+产物 `dist/MM3补丁工具箱_v1.2.zip`（约 10 MB，解压后约 32 MB），解压后双击 `start.bat` 即可，
+不需要用户装 Python。要点：
+
+* 运行时取自**执行本脚本的那个 Python**（默认 `sys.base_prefix`），必须是 Windows 官方
+  安装版且带 `tkinter`；官方 embeddable 包没有 tkinter，不能用来打包 GUI。
+* 打包时自动裁掉标准库大件（`test`、`idlelib`、`ensurepip`、`site-packages`、`asyncio`…）
+  和用不到的 `DLLs`，体积约为完整安装的一半。
+* 打完会**自检**：用包里的 `python.exe` 导入 tkinter、校验 sha256、跑 `modkit.cli --list`、
+  导入 `gui.py`，任何一项失败都会中止。
+* 包里额外带 `诊断.bat`：出问题时双击它，会用带控制台的 `python.exe gui.py` 启动并显示报错。
+* `dist/` 已在 `.gitignore` 里，不要提交；zip 放到网盘/Release 里给用户下载。
 
 ### 新增一个功能
 
@@ -135,10 +183,36 @@ version. Works with the Chinese fan-translation and the English translation (see
 | `8dir_axis_collision` | 8-way movement + per-axis collision | ✅ | ✅ |
 | `low_encounter` | Lower encounter rate (high-rate areas) | ✅ | ✅ |
 | `guide_2r_catalog` | Bestiary + 2R investigation box (anonymous dev) | ✅ | ❌ (see below) |
+| `cross_vehicle_equip` | Cross-vehicle equipment (shared shelf) | ✅ | ✅ |
 
-The first two only patch ARM9 code, so they work on both ROMs. The third one is a third-party patch
-package whose hooks, fonts and bestiary assets were built against the Chinese base ROM — it only
-supports the Chinese version.
+`8dir_axis_collision`, `low_encounter` and `cross_vehicle_equip` only patch ARM9 code, so they work
+on both ROMs. `guide_2r_catalog` is a third-party patch package whose hooks, fonts and bestiary
+assets were built against the Chinese base ROM — it only supports the Chinese version.
+
+### Cross-vehicle equipment (shared shelf)
+
+Opening the equip screen of a **queued** vehicle (ridden or towed):
+
+1. walks the carry slots of the other queued vehicles and moves **same-category** unequipped items
+   into free carry slots of the current vehicle
+   (main gun / sub gun / S-E / C-unit / engine / chassis — every category);
+2. does nothing when the current vehicle has no free slot (never overwrites);
+3. skips entirely when the current vehicle is not in the queue;
+4. after you equip one, the displaced item is returned to **its original vehicle and slot**;
+5. on "unequip", the borrowed item is returned to its source vehicle **before** the game runs its
+   own trunk check — when the trunk is genuinely full you still get the normal
+   "no free slot in trunk" message, with no item left stranded.
+
+**No vehicle attribute is modified** — the trunk capacity is not touched at all.
+
+The bookkeeping table lives at a fixed RAM address and is reconciled at four points:
+
+| Hook | When | Action |
+| --- | --- | --- |
+| `0x0207BD68` | equip list build | borrow |
+| `0x02082862` | equip success epilogue | return the displaced item to its source vehicle |
+| `0x020827EA` | before the "unequip" trunk check | return the borrowed item as-is |
+| `0x02083000` | parcel menu build | return the borrowed item as-is |
 
 ### Usage
 
@@ -191,6 +265,29 @@ python tools/make_release.py --rom clean.nds --version 1.2 \
 ```
 
 The same inputs always produce the same SHA-256.
+
+### Portable bundle (for users without Python)
+
+The repository ships source only — **no `python.exe` / `Lib` / `DLLs` / `tcl`**. To hand the tool to
+players who do not have Python installed, build a self-contained zip:
+
+```bash
+python tools/make_bundle.py --version 1.2 --outdir dist
+```
+
+Produces `dist/MM3补丁工具箱_v1.2.zip` (~10 MB, ~32 MB unpacked); after unzipping, double-click
+`start.bat`. Notes:
+
+* The runtime is taken from the Python that runs the script (`sys.base_prefix` by default). It must be
+  the official Windows installer build **with tkinter** — the official embeddable package has no
+  tkinter and cannot run the GUI.
+* Stdlib test suites, `idlelib`, `ensurepip`, `site-packages`, `asyncio`, … and the unused `DLLs` are
+  trimmed automatically, roughly halving the size.
+* A self-test runs afterwards with the bundled `python.exe`: import tkinter, check sha256, run
+  `modkit.cli --list`, import `gui.py`. Any failure aborts the build.
+* The bundle also ships `诊断.bat`, which starts `python.exe gui.py` in a console so error messages
+  stay visible.
+* `dist/` is git-ignored; publish the zip as a release asset.
 
 ### Adding a feature
 

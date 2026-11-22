@@ -51,6 +51,8 @@ STRINGS = {
         "log_guide_fail": "图鉴与调查补丁安装失败：%s",
         "log_guide_hint": "请改用 " + "%s" + "，或取消勾选「图鉴 + 2R 调查框」。",
         "log_error": "错误：%s",
+        "out_denied": "无法写入输出文件：\n%s\n\n可能原因：该位置不可写、磁盘已满，或整个工具箱是从「低完整性」目录解压出来的（Windows 会拦截低完整性进程写普通目录）。\n\n处理办法：换一个可写位置（例如「桌面」或 D 盘根目录）再试；或把整个工具箱文件夹复制到 C 盘普通目录（例如 C:\\MM3Tools）后重新运行。",
+        "out_dir_denied": "输出目录不可写：\n%s\n\n请换一个可写位置（例如「桌面」或 D 盘根目录），或把整个工具箱文件夹复制到 C 盘普通目录（例如 C:\\MM3Tools）后重新运行。",
     },
     "en": {
         "title": "Metal Max 3 (Chinese patch) ROM ModKit",
@@ -89,6 +91,8 @@ STRINGS = {
         "log_guide_fail": "Bestiary patch failed: %s",
         "log_guide_hint": "Please use " + "%s" + ", or untick “Bestiary + 2R investigation box”.",
         "log_error": "Error: %s",
+        "out_denied": "Cannot write the output file:\n%s\n\nPossible causes: the location is not writable, the disk is full, or the toolbox was extracted into a Low-integrity folder (Windows blocks Low-integrity processes from writing to normal folders).\n\nWhat to do: choose a writable location (for example the Desktop or the root of drive D), or copy the whole toolbox folder to a normal folder on drive C (for example C:\\MM3Tools) and run it again.",
+        "out_dir_denied": "The output folder is not writable:\n%s\n\nChoose a writable location (for example the Desktop or the root of drive D), or copy the whole toolbox folder to a normal folder on drive C (for example C:\\MM3Tools) and run it again.",
     },
 }
 
@@ -218,6 +222,33 @@ class App(tk.Tk):
         self.status.set(self.t("status_failed"))
         self.after(0, lambda: messagebox.showerror(title, message))
 
+    @staticmethod
+    def _output_dir(path):
+        """输出文件所在的目录（绝对路径）。"""
+        return os.path.dirname(os.path.abspath(path)) or os.curdir
+
+    @staticmethod
+    def _probe_writable(path):
+        """不碰输出文件本身，只在目标目录试写一个临时文件，提前发现无权限。
+
+        返回 (是否可写, 失败原因)。目录不存在时直接返回不可写。
+        """
+        folder = App._output_dir(path)
+        if not os.path.isdir(folder):
+            return False, "输出目录不存在：%s" % folder
+        probe = os.path.join(folder, ".mm3_write_probe_%d.tmp" % os.getpid())
+        try:
+            with open(probe, "wb") as fp:
+                fp.write(b"probe")
+            return True, ""
+        except OSError as exc:
+            return False, str(exc)
+        finally:
+            try:
+                os.remove(probe)
+            except OSError:
+                pass
+
     def _start(self):
         if self.busy:
             return
@@ -231,6 +262,13 @@ class App(tk.Tk):
             return
         if os.path.abspath(out) == os.path.abspath(rom):
             messagebox.showwarning(self.t("warn"), self.t("same_path"))
+            return
+        ok, why = self._probe_writable(out)
+        if not ok:
+            detail = self._output_dir(out) + "\n" + why
+            self.status.set(self.t("status_failed"))
+            self._log(self.t("out_dir_denied") % detail)
+            messagebox.showerror(self.t("err_title"), self.t("out_dir_denied") % detail)
             return
         selected = [fid for fid, var in self.feature_vars.items() if var.get()]
         if not selected:
@@ -272,8 +310,15 @@ class App(tk.Tk):
                     self._log(self.t("log_applied") % (item["label"], item["bytes"]))
 
             out_bytes, info = rom_mod.rebuild_rom(base, image)
-            with open(out, "wb") as fp:
-                fp.write(out_bytes)
+            try:
+                with open(out, "wb") as fp:
+                    fp.write(out_bytes)
+            except OSError as exc:
+                msg = self.t("out_denied") % (out + "\n" + str(exc))
+                self._log(msg)
+                self.status.set(self.t("status_failed"))
+                self.after(0, lambda m=msg: messagebox.showerror(self.t("err_title"), m))
+                return
             self._log(self.t("log_output") % (out, len(out_bytes)))
             self._log(self.t("log_done"))
             self.status.set(self.t("status_done"))

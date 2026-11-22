@@ -96,8 +96,14 @@ def main(argv=None):
             log("已应用：%s（%d 字节）" % (item["label"], item["bytes"]))
 
     out, info = rom_mod.rebuild_rom(base, image)
-    with open(args.out, "wb") as fp:
-        fp.write(out)
+    try:
+        with open(args.out, "wb") as fp:
+            fp.write(out)
+    except OSError as exc:
+        raise SystemExit(
+            "无法写入输出文件：%s\n  %s\n可能原因：该位置不可写、磁盘已满，或工具所在文件夹是「低完整性」目录。\n"
+            "处理办法：换一个可写位置（例如桌面或 D 盘根目录），或把整个工具箱复制到 C 盘普通目录后重跑。"
+            % (args.out, exc))
     log("输出：%s（%d 字节，压缩区 a=0x%X C=0x%X slack=%d）"
         % (args.out, len(out), info["a"], info["c"], info["slack"]))
     return 0
