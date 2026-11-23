@@ -1,0 +1,63 @@
+{
+  "id": "vehicle_drop_shelf",
+  "label": "战车相关掉落物选择货架位置",
+  "label_en": "Vehicle drop: choose shelf slot",
+  "description": "战车装备/道具掉落时弹出该车的货仓界面，可由玩家选择放进哪一格；空格位也可选中，按 A 直接放入；L/R 可切换战车与页面；不再误报「货箱已满」。",
+  "description_en": "When a vehicle item drops, the vehicle's shelf screen appears and the player picks the slot; empty slots are selectable too; L/R switches vehicle/page; the bogus \"trunk full\" message is suppressed.",
+  "requires": [],
+  "kind": "bytes",
+  "order": 50,
+  "base": 33554432,
+  "runs": [
+    {
+      "offset": 34101836,
+      "old": "57",
+      "new": "59"
+    },
+    {
+      "offset": 34102036,
+      "old": "15e100200025",
+      "new": "00bf7bf01bfa"
+    },
+    {
+      "offset": 34102146,
+      "old": "00207621",
+      "new": "7bf00af9"
+    },
+    {
+      "offset": 34102234,
+      "old": "f4f781fd",
+      "new": "7bf099f8"
+    },
+    {
+      "offset": 34102339,
+      "old": "d0",
+      "new": "e0"
+    },
+    {
+      "offset": 34102390,
+      "old": "02d8",
+      "new": "08e0"
+    },
+    {
+      "offset": 34102474,
+      "old": "f4f709fd",
+      "new": "7bf021f8"
+    },
+    {
+      "offset": 34606352,
+      "old": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "new": "1fb579f7e5fc07480068102808db064a12231468002c00d110601032013bf8d11fbd000074481a02084a1a02"
+    },
+    {
+      "offset": 34606490,
+      "old": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "new": "1fb407480068102808db064a12231468002c00d110601032013bf8d11fbc024b184774481a02084a1a028b5b0802"
+    },
+    {
+      "offset": 34606928,
+      "old": "00000000000000000000000000000000000000000000000000000000",
+      "new": "03b41a980349086003bc00200025024b1847000074481a021b5b0802"
+    }
+  ]
+}

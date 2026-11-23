@@ -19,8 +19,9 @@
 | `low_encounter` | 低遇敌率曲线 | ✅ | ✅ |
 | `guide_2r_catalog` | 图鉴 + 2R 调查框（匿名开发者提供） | ✅ | ❌（见下） |
 | `cross_vehicle_equip` | 跨车装备（共享货架） | ✅ | ✅ |
+| `vehicle_drop_shelf` | 战车相关掉落物选择货架位置 | ✅ | ✅ |
 
-前三项以外，`8dir_axis_collision`、`low_encounter` 与 `cross_vehicle_equip` 只改 ARM9 代码，
+`8dir_axis_collision`、`low_encounter`、`cross_vehicle_equip` 与 `vehicle_drop_shelf` 只改 ARM9 代码，
 对两种 ROM 都适用；`guide_2r_catalog` 来自一个第三方补丁包，
 其钩子、字体与图鉴资源都按中文底本制作，**只支持中文汉化版**。
 
@@ -48,6 +49,30 @@
 | `0x02083000` | 包裹菜单构建 | 借来的原样退回 |
 
 所以来回换几十次也不会把表撑满。
+
+### 战车相关掉落物选择货架位置
+
+战车装备 / 道具掉落时，游戏原本会**按队列顺序逐辆车尝试自动放入**，
+玩家无法选择放进哪一辆、哪一格。本功能把它改成**弹出该车的货仓界面**：
+
+1. 掉落的战车装备进入货仓界面后，**空格位也可以选中**，按 A 直接放入；
+   已有物品的格子仍然保留游戏原本的「替换」行为；
+2. **L / R 可以切换战车与页面**，切完回来空格依旧可选；
+3. 不再误报「战车的货箱已满，请扔掉些东西」，也不再弹「丢弃…装上…可以吗」确认框。
+
+实现方式：
+
+| 钩子 | 时机 | 动作 |
+| --- | --- | --- |
+| `0x02085B16` | 掉落流程进入选车阶段 | 把物品 ID 从栈上抄到 `ctx+0x74` |
+| `0x02085B82` | 进入货仓界面 | 按 `ctx+0x74` 填充所有空格，并跳过「货箱已满」 |
+| `0x02085BDA` | L/R 换车换页时重建列表 | 重放重建调用 + 按 `ctx+0x74` 填充 |
+| `0x02085CCA` | 放入一次后重建列表 | 同上（这一处保证「第二个物品也能放」） |
+
+`ctx+0x74` 是一个**游戏自身完全不用的字段**（所有实测存档里恒为 0），
+所以列表无论在什么时候重建，都能拿到正确的物品 ID。
+
+**不修改车辆容量、不修改物品数据**，只改掉落流程的分支判断与列表填充。
 
 ### 用法
 
@@ -184,10 +209,12 @@ version. Works with the Chinese fan-translation and the English translation (see
 | `low_encounter` | Lower encounter rate (high-rate areas) | ✅ | ✅ |
 | `guide_2r_catalog` | Bestiary + 2R investigation box (anonymous dev) | ✅ | ❌ (see below) |
 | `cross_vehicle_equip` | Cross-vehicle equipment (shared shelf) | ✅ | ✅ |
+| `vehicle_drop_shelf` | Vehicle drop: choose the shelf slot | ✅ | ✅ |
 
-`8dir_axis_collision`, `low_encounter` and `cross_vehicle_equip` only patch ARM9 code, so they work
-on both ROMs. `guide_2r_catalog` is a third-party patch package whose hooks, fonts and bestiary
-assets were built against the Chinese base ROM — it only supports the Chinese version.
+`8dir_axis_collision`, `low_encounter`, `cross_vehicle_equip` and `vehicle_drop_shelf` only patch
+ARM9 code, so they work on both ROMs. `guide_2r_catalog` is a third-party patch package whose hooks,
+fonts and bestiary assets were built against the Chinese base ROM — it only supports the Chinese
+version.
 
 ### Cross-vehicle equipment (shared shelf)
 
@@ -213,6 +240,32 @@ The bookkeeping table lives at a fixed RAM address and is reconciled at four poi
 | `0x02082862` | equip success epilogue | return the displaced item to its source vehicle |
 | `0x020827EA` | before the "unequip" trunk check | return the borrowed item as-is |
 | `0x02083000` | parcel menu build | return the borrowed item as-is |
+
+### Vehicle drop: choose the shelf slot
+
+When a vehicle item drops, the game normally **tries each queued vehicle in order** and auto-places
+the item — the player cannot pick the vehicle or the slot. This feature replaces that with **the
+vehicle's own shelf screen**:
+
+1. empty slots are **selectable** — pressing A puts the item straight into that slot; occupied
+   slots keep the game's original "replace" behaviour;
+2. **L / R switch vehicle and page**, and empty slots remain selectable after switching back;
+3. the bogus "the vehicle's trunk is full, throw something away" message is suppressed, as is the
+   "discard X, install Y — OK?" confirmation.
+
+How it is implemented:
+
+| Hook | When | Action |
+| --- | --- | --- |
+| `0x02085B16` | drop flow enters the vehicle-selection stage | copy the item id from the stack to `ctx+0x74` |
+| `0x02085B82` | shelf screen entry | fill every empty slot from `ctx+0x74`, skip the "trunk full" message |
+| `0x02085BDA` | list rebuilt on L/R vehicle or page change | replay the rebuild call, then fill from `ctx+0x74` |
+| `0x02085CCA` | list rebuilt after one placement | same — this is what makes the **second** item placeable |
+
+`ctx+0x74` is a field the game itself never uses (it is 0 in every measured save state), so the
+correct item id is available no matter when the list gets rebuilt.
+
+**No vehicle capacity and no item data is modified** — only the drop branch and the list fill.
 
 ### Usage
 
