@@ -17,13 +17,34 @@
 | --- | --- | --- | --- |
 | `8dir_axis_collision` | 八方向移动 + 逐轴碰撞 | ✅ | ✅ |
 | `low_encounter` | 低遇敌率曲线 | ✅ | ✅ |
-| `guide_2r_catalog` | 图鉴 + 2R 调查框（匿名开发者提供） | ✅ | ❌（见下） |
+| `compatify` | 一键兼容（匿名大佬开发，叶洛洛完善） | ✅ | ❌ |
+| `guide_2r_catalog` | 图鉴 + 2R 调查框（匿名大佬开发，叶洛洛完善） | ✅ | ❌（见下） |
 | `cross_vehicle_equip` | 跨车装备（共享货架） | ✅ | ✅ |
 | `vehicle_drop_shelf` | 战车相关掉落物选择货架位置 | ✅ | ✅ |
 
 `8dir_axis_collision`、`low_encounter`、`cross_vehicle_equip` 与 `vehicle_drop_shelf` 只改 ARM9 代码，
 对两种 ROM 都适用；`guide_2r_catalog` 来自一个第三方补丁包，
 其钩子、字体与图鉴资源都按中文底本制作，**只支持中文汉化版**。
+
+### 一键兼容（compatify）
+
+第三方图鉴补丁用**精确 SHA256** 判定底本身份，凡是改动过资源字节的 ROM
+都会被误判成「不兼容」—— 哪怕改的是与图鉴毫无关系的东西（乱数表、
+换字体、异版汉化、ROM 容量不同、重复安装、资源只搬了一半等）。
+
+勾上「一键兼容」后，工具会先做兼容化再装图鉴：
+
+1. **容器归一** —— 容量、卡带ID、ARM9 入口地址、头部 CRC16、RSA 指针
+2. **引擎还原** —— 把主段还原成图鉴补丁要求的基准（用**归一化哈希反推**
+   该还原哪几项，不盲目回退）
+3. **资源适配** —— 把「精确哈希」降级为「结构等价」：字体几何与字位空闲、
+   文本表行数、模型成员齐全即可；引擎层校验保持严格
+
+已经装过图鉴的 ROM 则走「刷新驻留段」，直接换成随包资产的最新版本
+（含显示修复），不重装、不动任何资源。
+
+★ 边界：图鉴驻留段内部是写死地址的引擎调用，所以**引擎层必须一致**。
+  ARM9 主段被改坏时会明确报出卡在哪一项并停下，不会瞎改 ROM。
 
 ### 跨车装备（共享货架）
 
@@ -189,7 +210,8 @@ vendor/      第三方图鉴补丁（原样收录）
 ### 许可
 
 * 本仓库代码：MIT。
-* 图鉴与调查补丁：由匿名开发者提供，版权归其作者；本仓库原样收录于 `vendor/mm3_guide/`，不主张任何权利。
+* 图鉴与调查补丁：由**匿名大佬**开发，版权归其作者；本仓库原样收录于 `vendor/mm3_guide/`，不主张任何权利。
+* 图鉴显示修复、副屏 OAM 快照方案、悬赏页恢复正常、一键兼容引擎：由 **叶洛洛** 完善。
 
 ---
 
@@ -207,7 +229,8 @@ version. Works with the Chinese fan-translation and the English translation (see
 | --- | --- | --- | --- |
 | `8dir_axis_collision` | 8-way movement + per-axis collision | ✅ | ✅ |
 | `low_encounter` | Lower encounter rate (high-rate areas) | ✅ | ✅ |
-| `guide_2r_catalog` | Bestiary + 2R investigation box (anonymous dev) | ✅ | ❌ (see below) |
+| `compatify` | One-click compatibility (by anonymous dev, improved by 叶洛洛) | ✅ | ❌ |
+| `guide_2r_catalog` | Bestiary + 2R investigation box (by anonymous dev, improved by 叶洛洛) | ✅ | ❌ (see below) |
 | `cross_vehicle_equip` | Cross-vehicle equipment (shared shelf) | ✅ | ✅ |
 | `vehicle_drop_shelf` | Vehicle drop: choose the shelf slot | ✅ | ✅ |
 
@@ -370,5 +393,7 @@ vendor/      third-party bestiary patch (verbatim)
 ### License
 
 * Code in this repository: MIT.
-* Bestiary & investigation patch: provided by an anonymous developer, copyright belongs to its
+* Bestiary & investigation patch: developed by an **anonymous developer**, copyright belongs to its
   author; included verbatim under `vendor/mm3_guide/` without any claim of ownership.
+* Bestiary display fix, sub-screen OAM snapshot scheme, bounty-page restoration and the
+  one-click compatibility engine: improved by **叶洛洛**.

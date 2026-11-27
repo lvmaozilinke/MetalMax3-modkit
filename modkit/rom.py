@@ -80,12 +80,20 @@ def rebuild_rom(rom, image):
 
 CAP = 0x4000000
 
-# 受支持的汉化底本的 ARM9 镜像指纹（66MB 联机修复版与 64MiB 泛游系原版都是它）
+# 受支持的汉化底本的 ARM9 镜像指纹（允许列表：原 64MiB 底本 + 初稿mod/叶洛洛2.0 扩展底本）
 SUPPORTED_ARM9_SHA256 = "087c7a88c54039b498092e24121c23fb9ff2afb7764fde4edda2170d575fe2bb"
+SUPPORTED_ARM9_SHA256S = [
+    SUPPORTED_ARM9_SHA256,
+    "3d3ad1683b616b818af075da51328afd7dff24fdfd14a34d92db51bb3ea3904e",
+]
 
 
 def normalize_for_guide(rom):
-    """规整 ROM，使第三方图鉴补丁能够接受（64MiB + 有效的 RSA 块偏移）。"""
+    """规整 ROM 交给第三方图鉴安装器。
+
+    原版 64MiB 底本补齐到 64MiB；扩展底本（如叶洛洛2.0，79301480 字节）
+    保持原容量不变。安装器已支持无 RSA 块，因此不再强制重建 RSA。
+    """
     import struct
 
     data = bytearray(rom)
@@ -93,14 +101,16 @@ def normalize_for_guide(rom):
     if len(data) < CAP:
         note = "补齐到 64MiB"
         data += bytes([0xFF]) * (CAP - len(data))
-    elif len(data) > CAP:
-        raise SystemExit("ROM 大于 64MiB（%d 字节），无法处理" % len(data))
+    # 允许 >64MiB 的扩展底本原样通过
 
     rsa = struct.unpack_from("<I", data, 0x1000)[0]
     if 0x4000 <= rsa and rsa + 0x88 <= len(data):
         block = bytes(data[rsa:rsa + 0x88])
         if all(b in (0x00, 0xFF) for b in block):
             return bytes(data), note or "RSA 块已有效"
+    # rsa==0（无 RSA 块）是合法情况，安装器已支持，原样返回
+    if rsa == 0:
+        return bytes(data), note
 
     candidates = []
     if len(rom) != len(data):
@@ -115,7 +125,8 @@ def normalize_for_guide(rom):
             note = (note + "；" if note else "") + "重建 RSA 块位置（0x%X）" % cand
             return bytes(data), note
 
-    raise SystemExit("找不到可放置 RSA 块的空白区域，无法规整这份 ROM")
+    # 找不到空白区也原样交给安装器（它支持无 RSA 块）
+    return bytes(data), note
 
 
 def pad_to_64m(rom):

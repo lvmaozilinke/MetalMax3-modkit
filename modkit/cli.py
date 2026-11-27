@@ -73,7 +73,8 @@ def main(argv=None):
     guide_skipped = False
     if not args.guide and patch_mod.bundles_of(features, selected):
         try:
-            base = guide_mod.install(base, log)
+            base = guide_mod.install(base, log,
+                                     compat=("compatify" in selected))
         except guide_mod.GuideIncompatible as exc:
             log("图鉴与调查补丁安装失败：%s" % exc)
             log("可用底本：汉化版（66,103,592 字节的联机修复版，或 64MiB 的泛游系原版）。")

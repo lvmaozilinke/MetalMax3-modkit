@@ -289,11 +289,14 @@ class App(tk.Tk):
 
             if patch_mod.bundles_of(self.features, selected):
                 try:
-                    base = guide_mod.install(base, self._log)
+                    base = guide_mod.install(base, self._log,
+                                             compat=("compatify" in selected))
                 except guide_mod.GuideIncompatible as exc:
                     hint = self.t("base_hint")
                     self._log(self.t("log_guide_fail") % exc)
                     self._log(self.t("log_guide_hint") % hint)
+                    self._log("如果只是改数值 / 换字体 / 异版汉化 / 容量不同这类改动，"
+                             "勾选「一键兼容」再执行，工具会自动适配。")
                     self.status.set(self.t("status_guide_fail"))
                     title, body = self.t("guide_incompat"), self.t("guide_incompat_body") % (str(exc), hint)
                     self.after(0, lambda: messagebox.showerror(title, body))

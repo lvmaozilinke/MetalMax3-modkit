@@ -17,6 +17,12 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def matches(value, expected):
+    """兼容多底本：expected 可为单个哈希，或允许哈希列表。"""
+    allowed = expected if isinstance(expected, list) else [expected]
+    return value in allowed
+
+
 def u16(data, at):
     return struct.unpack_from('<H', data, at)[0]
 

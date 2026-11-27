@@ -35,7 +35,9 @@ CHEATS = os.path.join(ROOT, "data", "cheats_common.txt")
 DEFAULT_CREDITS = """  · 主角功能（八方向、逐轴碰撞、追随者动画、传送修复、遇敌曲线、
     跨车装备/共享货架、战车掉落选货架）：本仓库作者
   · 另一位不愿具名的大佬：多个版本的功能与测试
-  · 图鉴与调查补丁：匿名开发者提供（本包按原作者安装器合成，版权归原作者）"""
+  · 图鉴与调查补丁：匿名大佬开发（本包按原作者安装器合成，版权归原作者）
+  · 图鉴显示修复、副屏 OAM 快照方案、悬赏页恢复正常、一键兼容引擎：
+    叶洛洛完善"""
 
 DEFAULT_HOMEPAGE = """https://wwazj.lanzouc.com/b00wo14gfe
   密码:37cl"""
@@ -49,11 +51,12 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="生成版本发布文件夹")
     ap.add_argument("--rom", required=True, help="纯净底本 ROM")
     ap.add_argument("--version", required=True, help="版本号，如 1.2")
-    ap.add_argument("--tag", default="斜向移动_遇敌优化_2R对话框_图鉴_共享货架",
+    ap.add_argument("--tag",
+                    default="斜向移动_遇敌优化_2R对话框_图鉴修复_共享货架_掉落装载",
                     help="文件夹/文件名里的功能标签")
     ap.add_argument("--features",
-                    default="8dir_axis_collision,low_encounter,guide_2r_catalog,"
-                            "cross_vehicle_equip,vehicle_drop_shelf",
+                    default="compatify,8dir_axis_collision,low_encounter,"
+                            "guide_2r_catalog,cross_vehicle_equip,vehicle_drop_shelf",
                     help="逗号分隔的功能 id")
     ap.add_argument("--guide", default="", help="（兼容保留）外部第三方补丁目录；默认用内置包")
     ap.add_argument("--outdir", required=True, help="版本文件夹放在哪个目录下")
