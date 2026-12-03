@@ -70,6 +70,9 @@ def save_backup(src_path, src_bytes, out_path, selected, compat, out_bytes, log)
     """
     in_digest = sha(src_bytes)
     out_digest = sha(out_bytes)
+    if in_digest == out_digest:
+        log("ROM 字节未变化，未新建复原记录。")
+        return None
     folder = os.path.join(backup_dir_for(out_path), in_digest[:16])
     record = {
         "schema": 1,
@@ -213,6 +216,8 @@ def restore(rom_bytes, rom_path, fid, features, log=print):
         exclude |= dependents_of(features, fid) & set(installed)
 
     if record is not None and original is not None:
+        if fid is not None and not (exclude & set(installed)):
+            raise patch_mod.PatchError("复原备份未记录此功能的安装。")
         keep = [x for x in installed if x not in exclude]
         log("找到原始备份，从备份重新构建（保留：%s）" % ("、".join(keep) if keep else "无"))
         out, _done = patch_mod.install_pipeline(
@@ -225,6 +230,9 @@ def restore(rom_bytes, rom_path, fid, features, log=print):
                 out = bytes(original)
         except Exception:
             pass
+        if out == rom_bytes:
+            raise patch_mod.PatchError(
+                "复原后 ROM 与输入完全相同。备份中已含对应补丁，无法用这份备份移除。")
         notes = ["已复原：%s" % (fid if fid is not None else "全部功能")]
         if fid is not None:
             dropped = [x for x in installed if x in exclude and x != fid]

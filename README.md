@@ -81,30 +81,41 @@
 ### 战车相关掉落物选择货架位置
 
 战车装备 / 道具掉落时，游戏原本会**按队列顺序逐辆车尝试自动放入**，
-玩家无法选择放进哪一辆、哪一格。本功能把它改成**弹出该车的货仓界面**：
+玩家无法选择放进哪一辆、哪一格。本功能改成**弹出该车的货仓界面，指哪放哪**：
 
-1. 掉落的战车装备进入货仓界面后，**空格位也可以选中**，按 A 直接放入；
-   已有物品的格子仍然保留游戏原本的「替换」行为；
-2. **L / R 可以切换战车与页面**，切完回来空格依旧可选；
-3. 不再误报「战车的货箱已满，请扔掉些东西」，也不再弹「丢弃…装上…可以吗」确认框。
+1. 掉落的战车装备进入货仓界面后，**空格位也可以选中**，按 A 直接放入**你选中的那一格**
+   （不是默认塞进最上面的空位）；
+2. 满仓时也可以选中已有装备，按 A 替换 —— **只有确认的那一格会被改写**；
+3. **L / R 可以切换战车与页面**，切完回来选中的格位仍然有效；
+4. 普通道具掉落照常进入道具袋，不会被塞进货仓。
 
-实现方式：
+实现方式（5 个钩子）：
 
 | 钩子 | 时机 | 动作 |
 | --- | --- | --- |
-| `0x02085B16` | 掉落流程进入选车阶段 | 把物品 ID 从栈上抄到 `ctx+0x74` |
-| `0x02085B82` | 进入货仓界面 | 按 `ctx+0x74` 填充所有空格，并跳过「货箱已满」 |
-| `0x02085BDA` | L/R 换车换页时重建列表 | 重放重建调用 + 按 `ctx+0x74` 填充 |
-| `0x02085CCA` | 放入一次后重建列表 | 同上（这一处保证「第二个物品也能放」） |
+| `0x02085B14` | 非掉落分支 | **保持原版 `b 0x02085D42` 不动**（1.3/1.4 曾把它换成 NOP，会让步行状态也进货仓，可能黑屏） |
+| `0x02085CAA` | 写入前 | 校验目标格位 `< 容量` 且 `< 18`，越界直接返回；只初始化该格的 20 字节装备记录 |
+| `0x02085CCA` | 放入后重建列表 | 保留原版重建调用，再按需抑制「货箱已满」提示 |
+| `0x02100F50` | 单格初始化 | `memset(记录基址 + 0xC8 + idx*0x14, 0, 0x14)` |
+| `0x0207A996` | 货仓绘制（两个入口共用） | 跳过对占位行的「空 0.00t」绘制 |
 
-`ctx+0x74` 是一个**游戏自身完全不用的字段**（所有实测存档里恒为 0），
-所以列表无论在什么时候重建，都能拿到正确的物品 ID。
+`0x02085CAA` 的新代码：
 
-**不修改车辆容量、不修改物品数据**，只改掉落流程的分支判断与列表填充。
+```
+ldr  r0, [r0]        ; 车辆/货仓记录指针
+ldrh r1, [r0, #0x20] ; 实际容量
+cmp  r2, r1
+bhs  exit            ; 越界 → 返回
+cmp  r2, #0x12
+bhs  exit            ; 硬上限 18 格
+bl   0x02100F50      ; 只初始化这一格
+```
 
-**1.5 起**改成「保留原版退出条件」的写法：主角步行 / 不在车上时不再强制
-进入货仓界面（1.3 / 1.4 会进，可能黑屏死机）。装过旧版补丁的 ROM 可以
-直接勾选本功能原地升级 —— `old` 里同时列了原版字节和旧版补丁字节。
+**不修改车辆容量、不修改物品数据**，只改掉落流程的格位选择与单格初始化。
+
+损坏兼容：`old` 里同时列了原版字节、1.3/1.4 的旧写法（`00bf7bf01bfa`）
+和 1.5 中间态（`15e17bf041fa`），所以**任何历史版本的 ROM 都能直接原地升级**，
+不需要先复原。重复安装是幂等的（`patch.py` 先算整功能最终形态再判定）。
 
 ### 用法
 
@@ -299,28 +310,31 @@ The bookkeeping table lives at a fixed RAM address and is reconciled at four poi
 ### Vehicle drop: choose the shelf slot
 
 When a vehicle item drops, the game normally **tries each queued vehicle in order** and auto-places
-the item — the player cannot pick the vehicle or the slot. This feature replaces that with **the
-vehicle's own shelf screen**:
+the item — the player cannot pick the vehicle or the slot. This feature opens **the vehicle's own
+shelf screen and places the item exactly where you point**:
 
-1. empty slots are **selectable** — pressing A puts the item straight into that slot; occupied
-   slots keep the game's original "replace" behaviour;
-2. **L / R switch vehicle and page**, and empty slots remain selectable after switching back;
-3. the bogus "the vehicle's trunk is full, throw something away" message is suppressed, as is the
-   "discard X, install Y — OK?" confirmation.
+1. empty slots are **selectable** — pressing A puts the item into **the slot you selected**
+   (not blindly into the first free one);
+2. when the shelf is full you can select an existing item and press A to replace it —
+   **only that one slot is rewritten**;
+3. **L / R** switches vehicle / page; the selection stays valid;
+4. ordinary item drops still go to the item bag.
 
-How it is implemented:
+Hooks:
 
-| Hook | When | Action |
+| hook | when | what |
 | --- | --- | --- |
-| `0x02085B16` | drop flow enters the vehicle-selection stage | copy the item id from the stack to `ctx+0x74` |
-| `0x02085B82` | shelf screen entry | fill every empty slot from `ctx+0x74`, skip the "trunk full" message |
-| `0x02085BDA` | list rebuilt on L/R vehicle or page change | replay the rebuild call, then fill from `ctx+0x74` |
-| `0x02085CCA` | list rebuilt after one placement | same — this is what makes the **second** item placeable |
+| `0x02085B14` | non-drop branch | **left as the original `b 0x02085D42`** (1.3/1.4 replaced it with a NOP, which forced the cargo screen even while walking — a possible black screen) |
+| `0x02085CAA` | before writing | bounds-check the target slot (`< capacity` and `< 18`), then initialise only that slot's 20-byte record |
+| `0x02085CCA` | rebuild after placing | keep the original rebuild call, suppress the bogus "trunk full" prompt |
+| `0x02100F50` | per-slot init | `memset(base + 0xC8 + idx*0x14, 0, 0x14)` |
+| `0x0207A996` | shelf drawing (both entries) | skip the "empty 0.00t" placeholder row |
 
-`ctx+0x74` is a field the game itself never uses (it is 0 in every measured save state), so the
-correct item id is available no matter when the list gets rebuilt.
+**No vehicle capacity and no item data is modified** — only the slot selection and the
+single-slot initialisation.
 
-**No vehicle capacity and no item data is modified** — only the drop branch and the list fill.
+`old` lists the original bytes, the 1.3/1.4 layout (`00bf7bf01bfa`) and the intermediate 1.5
+layout (`15e17bf041fa`), so **any historical ROM upgrades in place**; re-applying is idempotent.
 
 ### Usage
 

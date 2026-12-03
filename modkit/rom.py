@@ -67,15 +67,39 @@ def rebuild_rom(rom, image):
     """把 image 写回 ROM，返回新的 ROM bytes。
 
     区大小取 ROM 头里声明的值；写回后校验解码结果与 image 完全一致。
+
+    镜像没有变化时直接返回原 ROM：重新压缩会引入无意义的物理差异，
+    让「全部复原」无法严格等于打补丁前的原文件。
     """
-    off, size, _ = rom_region(rom)
-    region, info = build_region(bytes(image), size)
+    off, size, original_region = rom_region(rom)
+    image = bytes(image)
+    if pack.decode(original_region) == image:
+        info = _region_info(original_region, len(rom), size)
+        if info is not None:
+            return bytes(rom), info
+
+    region, info = build_region(image, size)
     back = pack.decode(bytes(region))
-    if back != bytes(image):
+    if back != image:
         raise SystemExit("重打包自检失败：解码结果与镜像不一致")
     out = bytearray(rom)
     out[off:off + size] = region
     return bytes(out), info
+
+
+def _region_info(region, rom_size, arm9_size):
+    """从压缩区反推 {a, c, slack}；结构不符时返回 None（走正常重打包）。"""
+    try:
+        dest = struct.unpack_from("<I", region, pack.DEST_FIELD_OFF)[0] - pack.BASE
+        if dest < 8 or dest > len(region):
+            return None
+        compressed_size = struct.unpack_from("<I", region, dest - 8)[0] & 0xFFFFFF
+    except struct.error:
+        return None
+    if compressed_size <= 0 or dest - compressed_size < 0:
+        return None
+    return {"a": dest - compressed_size, "c": compressed_size,
+            "slack": arm9_size - dest}
 
 
 CAP = 0x4000000

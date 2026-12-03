@@ -88,12 +88,27 @@ _CATALOG_TEXT_VRAM_FIX = (
 )
 
 
+# 预览 EZ123.MOG 等模型时，原生加载器会一直等待足够大的连续堆块。
+# 图鉴无法释放地图正在使用的内存，因此先读取模型 CHNK 的解包大小，
+# 按原生分配器的 32 字节单位（含块头）检查三个堆的空闲链表。
+# 找不到连续块时返回 0，复用图鉴已有的无模型路径，保留条目文字。
+_CATALOG_PREVIEW_HEAP_FIX = (
+    (0x3DDE, 'a6f55ff9', '26f08ffc'),  # 模型加载调用 -> 预检包装器
+    (0x2A700, '00' * 164,
+     'f0b5abb004460d4616461f4601466846002214927ff5c2fa6846204901227ef571ff'
+     '002815d0684600217ff5fffa299068467ff5c5fa299800280dd000f00ff8002809d0'
+     '2046294632463b467ff5a8fc03e068467ff5b4fa00202bb0f0bd'
+     '70b5441e6409023455f54eef05460c4903230a88002a07d0ca69002a04d05669'
+     'a64206d2d268f8e72431013bf1d1002400e00124284655f540ef204670bd00b00f02d8861202'),
+)
+
+
 def patch_catalog_display(blob):
-    """在内存里修正图鉴字块基址和残留的 OAM 数字行。"""
+    """在内存里应用图鉴显示和模型预览修复。"""
     image=bytearray(blob)
     for offset,before_hex,after_hex in (
         _CATALOG_OAM_HOTFIX + _CATALOG_TILE_BASE_FIX
-        + _CATALOG_GRAPHICS_FIX + _CATALOG_TEXT_VRAM_FIX
+        + _CATALOG_GRAPHICS_FIX + _CATALOG_TEXT_VRAM_FIX + _CATALOG_PREVIEW_HEAP_FIX
     ):
         before=bytes.fromhex(before_hex);after=bytes.fromhex(after_hex)
         require(len(before)==len(after),'图鉴显示修复长度错误。')
