@@ -1,12 +1,12 @@
 {
   "id": "compatify",
   "label": "一键兼容（含底本兼容：把不兼容的本体转成可兼容的）",
-  "description": "四步自动适配：①容器归一（容量/卡带ID/头部CRC）；②底本兼容——若 ROM 被第三方 mod 改过（如地图BGM/战斗BGM），不回滚你的改动，而是把当前主段与 ITCM 指纹注册成新底本变体；若能回滚到图鉴基准则按归一化哈希反推回滚；③资源身份校验从「精确 SHA256」降级为「结构等价」（字体字格、PUA 字位、怪物 515/道具 1607/地图 363 行、说明表、模型齐全即可）；④已装图鉴的 ROM 直接刷新驻留段。钩子被改动、Overlay/DTCM 不同等真正不兼容的情况会明确报出卡点，不会乱改。",
+  "description": "把不兼容的底本转成可兼容：归一容量/卡带ID/头部CRC；被第三方 mod 改过的底本保留你的改动，只登记指纹；资源校验降为结构等价。改数值、换字体、异版汉化、重复装图鉴都能过。",
   "requires": [],
   "kind": "option",
   "order": 10,
   "runs": [],
   "label_en": "One-click compatibility (incl. base adaptation)",
-  "description_en": "Four steps: (1) normalize container; (2) base adaptation - register the current ARM9/ITCM fingerprint as a new base variant instead of rolling back third-party mods (e.g. BGM patches); (3) switch resource checks to structural equivalence; (4) refresh the resident section on already-patched ROMs. Genuine engine mismatches are reported explicitly.",
+  "description_en": "Make an unsupported base compatible: normalize the container, keep third-party mods and register their fingerprint, and relax resource checks to structural equivalence. Numbers/fonts/other translations/re-installs all pass.",
   "notes": "主要配合「图鉴 + 2R 调查框」使用；遇到「底本不兼容」弹窗时勾选本项即可。底本兼容只扩展指纹白名单，不改你 ROM 里的 BGM / 数值等第三方改动。"
 }

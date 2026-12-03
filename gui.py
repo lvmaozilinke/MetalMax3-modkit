@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""MM3 ROM ModKit —— Windows GUI (Chinese / English).
+"""MM3 优化工具箱 —— Windows GUI (Chinese / English).
 
 Usage: python gui.py
 """
@@ -16,7 +16,7 @@ from modkit import rom as rom_mod
 
 STRINGS = {
     "zh": {
-        "title": "重装机兵3 汉化版 ROM 补丁工具箱 v1.5.1",
+        "title": "重装机兵3 优化工具箱 v1.5.1",
         "lang": "语言",
         "rom_frame": "1. 选择 ROM",
         "browse": "浏览…",
@@ -65,9 +65,13 @@ STRINGS = {
         "log_restore_done": "复原完成。请用模拟器打开新 ROM，并读取游戏内存档（不要用旧即时存档）。",
         "log_restore_note": "  | %s",
         "restore_failed": "复原失败",
+        "menu_help": "帮助",
+        "about": "关于",
+        "about_title": "关于本工具箱",
+        "close": "关闭",
     },
     "en": {
-        "title": "Metal Max 3 (Chinese patch) ROM ModKit v1.5.1",
+        "title": "Metal Max 3 Optimizer Toolbox v1.5.1",
         "lang": "Language",
         "rom_frame": "1. Choose ROM",
         "browse": "Browse…",
@@ -116,15 +120,75 @@ STRINGS = {
         "log_restore_done": "Restore complete. Open the new ROM in an emulator and load the in-game save (do not use an old savestate).",
         "log_restore_note": "  | %s",
         "restore_failed": "Restore failed",
+        "menu_help": "Help",
+        "about": "About",
+        "about_title": "About this toolbox",
+        "close": "Close",
     },
+}
+
+# 贡献者（关于对话框里按语言显示）
+CONTRIBUTORS = {
+    "zh": [
+        ("本仓库作者",
+         "八方向移动 + 逐轴碰撞（含追随者动画修复、传送后行走死机修复）、"
+         "低遇敌率曲线、跨车装备 / 共享货架、战车掉落选货架的位置选择逻辑、"
+         "ROM 解码与重打包（反向 LZ77 压缩、ARM9 区重打包）、"
+         "工具箱本体与图形界面。"),
+        ("匿名大佬",
+         "图鉴 + 2R 调查框补丁本体（双屏图鉴、二代式对话框调查）。"
+         "版权归原作者，本工具箱按原样收录于 vendor/mm3_guide/，不主张任何权利。"),
+        ("叶洛洛及其同好群友",
+         "图鉴显示修复（OAM 副屏快照、悬赏页恢复正常、字块基址与文本 VRAM 修正）、"
+         "一键兼容、底本兼容（第三方 mod 保留 + 指纹白名单注册）、复原（backup/restore）模块。"),
+        ("夜歌（Esmge）",
+         "掉落选货架重写为「指哪放哪」（格位校验 + 单格初始化）、"
+         "图鉴模型预览内存检查（堆连续块预检，空间不足时保留条目资料）。"),
+        ("ndspy",
+         "NDS 容器读写与 LZ 编解码依赖，按依赖声明原样收录于 vendor/mm3_guide/vendor/ndspy/。"),
+    ],
+    "en": [
+        ("Repository author",
+         "8-way movement + per-axis collision (with follower animation fix and post-teleport "
+         "freeze fix), lower encounter curve, cross-vehicle equipment / shared shelf, "
+         "slot selection for vehicle drops, ROM decode / repack (reverse LZ77 and ARM9 "
+         "region repacking), the toolbox itself and this GUI."),
+        ("Anonymous developer",
+         "The bestiary + 2R investigation patch itself (dual-screen bestiary, 2R-style "
+         "dialogue investigation). Copyright belongs to the original author; included "
+         "verbatim under vendor/mm3_guide/ with no claim of ownership."),
+        ("叶洛洛 and friends",
+         "Bestiary display fixes (sub-screen OAM snapshot, bounty page restoration, tile base "
+         "and text VRAM corrections), one-click compatibility, base-ROM adaptation "
+         "(keeps third-party mods, registers fingerprint allow-list), and the restore "
+         "(backup/restore) module."),
+        ("夜歌 (Esmge)",
+         "Rewrote the drop-shelf feature to place items exactly in the selected slot "
+         "(bounds check + single-slot init), and the bestiary model-preview heap check "
+         "(free-block pre-scan; entry details stay visible when memory is short)."),
+        ("ndspy",
+         "NDS container I/O and LZ codec dependency, included verbatim under "
+         "vendor/mm3_guide/vendor/ndspy/ as declared."),
+    ],
+}
+
+ABOUT_INTRO = {
+    "zh": "重装机兵3 优化工具箱 v1.5.1\n"
+          "Metal Max 3 (Chinese patch) ROM optimizer\n\n"
+          "本工具代码：MIT。本包不附带任何 ROM，请自备合法副本。\n"
+          "请配合游戏内存档测试，不要用旧即时存档。\n",
+    "en": "Metal Max 3 Optimizer Toolbox v1.5.1\n"
+          "Metal Max 3 (Chinese patch) ROM optimizer\n\n"
+          "Toolbox code: MIT. No ROM is bundled; bring your own legal copy.\n"
+          "Test with the in-game save, not an old savestate.\n",
 }
 
 
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.geometry("820x620")
-        self.minsize(760, 560)
+        self.geometry("980x860")
+        self.minsize(860, 640)
 
         self.lang = "zh"
         self.rom_path = tk.StringVar()
@@ -135,6 +199,10 @@ class App(tk.Tk):
         self.log_queue = queue.Queue()
         self.busy = False
         self.body = None
+        self._desc_labels = []
+        self._feat_canvas = None
+        self._feat_inner = None
+        self._wrap_job = None
 
         self._build()
         self.after(100, self._drain_log)
@@ -152,50 +220,59 @@ class App(tk.Tk):
     # ---------------------------------------------------------------- UI
     def _build(self):
         self.title(self.t("title"))
+
+        # 重建前先解掉全局滚轮绑定，避免旧 canvas 的回调残留
+        for seq in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
+            try:
+                self.unbind_all(seq)
+            except tk.TclError:
+                pass
+
         if self.body is not None:
             self.body.destroy()
+        self._desc_labels = []
+
+        self._build_menubar()
+
+        # 用 grid + 行权重：多余高度按 10:2 分给功能列表和日志。
+        # 功能列表在前，权重高，窗口拉大后 6 个功能能一屏放下；日志保底 6 行。
         self.body = ttk.Frame(self)
         self.body.pack(fill="both", expand=True)
-        pad = {"padx": 8, "pady": 4}
+        self.body.columnconfigure(0, weight=1)
+        for row, weight in ((0, 0), (1, 0), (2, 10), (3, 0), (4, 0), (5, 2)):
+            self.body.rowconfigure(row, weight=weight)
+        pad = {"padx": 10, "pady": 5}
 
         top = ttk.Frame(self.body)
-        top.pack(fill="x", **pad)
+        top.grid(row=0, column=0, sticky="ew", **pad)
         ttk.Label(top, text=self.t("lang") + ":").pack(side="left")
         self.lang_var = tk.StringVar(value="中文" if self.lang == "zh" else "English")
         combo = ttk.Combobox(top, textvariable=self.lang_var, values=("中文", "English"),
                              state="readonly", width=10)
         combo.pack(side="left", padx=(6, 0))
         combo.bind("<<ComboboxSelected>>", self._on_lang)
+        ttk.Button(top, text=self.t("about"), command=self._about).pack(side="right")
 
         frm_rom = ttk.LabelFrame(self.body, text=self.t("rom_frame"))
-        frm_rom.pack(fill="x", **pad)
-        ttk.Entry(frm_rom, textvariable=self.rom_path).pack(side="left", fill="x", expand=True, padx=(8, 4), pady=8)
-        ttk.Button(frm_rom, text=self.t("browse"), command=self._pick_rom).pack(side="left", padx=4, pady=8)
+        frm_rom.grid(row=1, column=0, sticky="ew", **pad)
+        ttk.Entry(frm_rom, textvariable=self.rom_path).pack(
+            side="left", fill="x", expand=True, padx=(8, 4), pady=8)
+        ttk.Button(frm_rom, text=self.t("browse"), command=self._pick_rom).pack(
+            side="left", padx=4, pady=8)
 
         frm_feat = ttk.LabelFrame(self.body, text=self.t("feat_frame"))
-        frm_feat.pack(fill="x", **pad)
-        for f in self.features:
-            row = ttk.Frame(frm_feat)
-            row.pack(fill="x", padx=8, pady=2)
-            ttk.Button(row, text=self.t("restore"), width=7,
-                       command=lambda fid=f["id"]: self._start_restore(fid)).pack(side="right", padx=(8, 0))
-            ttk.Checkbutton(row, text=self.feature_label(f), variable=self.feature_vars[f["id"]]).pack(side="left")
-            desc = self.feature_desc(f)
-            if desc:
-                ttk.Label(row, text=desc, foreground="#666", wraplength=560,
-                          justify="left").pack(side="left", padx=(8, 0))
-        ttk.Label(frm_feat, text=self.t("guide_note"), foreground="#888",
-                  wraplength=760, justify="left").pack(anchor="w", padx=8, pady=(4, 0))
-        ttk.Label(frm_feat, text=self.t("restore_tip"), foreground="#888",
-                  wraplength=760, justify="left").pack(anchor="w", padx=8, pady=(0, 6))
+        frm_feat.grid(row=2, column=0, sticky="nsew", **pad)
+        self._build_feature_list(frm_feat)
 
         frm_out = ttk.LabelFrame(self.body, text=self.t("out_frame"))
-        frm_out.pack(fill="x", **pad)
-        ttk.Entry(frm_out, textvariable=self.out_path).pack(side="left", fill="x", expand=True, padx=(8, 4), pady=8)
-        ttk.Button(frm_out, text=self.t("save_as"), command=self._pick_out).pack(side="left", padx=4, pady=8)
+        frm_out.grid(row=3, column=0, sticky="ew", **pad)
+        ttk.Entry(frm_out, textvariable=self.out_path).pack(
+            side="left", fill="x", expand=True, padx=(8, 4), pady=8)
+        ttk.Button(frm_out, text=self.t("save_as"), command=self._pick_out).pack(
+            side="left", padx=4, pady=8)
 
         frm_btn = ttk.Frame(self.body)
-        frm_btn.pack(fill="x", **pad)
+        frm_btn.grid(row=4, column=0, sticky="ew", **pad)
         self.btn_run = ttk.Button(frm_btn, text=self.t("run"), command=self._start)
         self.btn_run.pack(side="left")
         self.btn_restore_all = ttk.Button(frm_btn, text=self.t("restore_all"),
@@ -203,15 +280,165 @@ class App(tk.Tk):
         self.btn_restore_all.pack(side="left", padx=(8, 0))
         if not self.status.get():
             self.status.set(self.t("status_idle"))
-        ttk.Label(frm_btn, textvariable=self.status, foreground="#0a6").pack(side="left", padx=12)
+        ttk.Label(frm_btn, textvariable=self.status, foreground="#0a6").pack(
+            side="left", padx=12)
 
         frm_log = ttk.LabelFrame(self.body, text=self.t("log_frame"))
-        frm_log.pack(fill="both", expand=True, **pad)
-        self.log = tk.Text(frm_log, height=12, wrap="word")
+        frm_log.grid(row=5, column=0, sticky="nsew", **pad)
+        self.log = tk.Text(frm_log, height=6, wrap="word")
         self.log.pack(side="left", fill="both", expand=True)
         sb = ttk.Scrollbar(frm_log, command=self.log.yview)
         sb.pack(side="right", fill="y")
         self.log.configure(yscrollcommand=sb.set)
+
+        self.after(50, self._sync_feature_wrap)
+
+    def _build_menubar(self):
+        menubar = tk.Menu(self)
+        helpmenu = tk.Menu(menubar, tearoff=0)
+        helpmenu.add_command(label=self.t("about"), command=self._about)
+        menubar.add_cascade(label=self.t("menu_help"), menu=helpmenu)
+        self.configure(menu=menubar)
+
+    def _build_feature_list(self, parent):
+        """功能列表：可滚动；说明单独一行，宽度跟随窗口，不会被截断。"""
+        outer = ttk.Frame(parent)
+        outer.pack(fill="both", expand=True, padx=6, pady=(6, 2))
+
+        canvas = tk.Canvas(outer, borderwidth=0, highlightthickness=0, height=140)
+        sb = ttk.Scrollbar(outer, orient="vertical", command=canvas.yview)
+        inner = ttk.Frame(canvas)
+        window = canvas.create_window((0, 0), window=inner, anchor="nw")
+        canvas.configure(yscrollcommand=sb.set)
+        canvas.pack(side="left", fill="both", expand=True)
+        sb.pack(side="right", fill="y")
+
+        def on_inner(_event=None):
+            canvas.configure(scrollregion=canvas.bbox("all"))
+
+        def on_canvas(event):
+            canvas.itemconfigure(window, width=event.width)
+            self._sync_feature_wrap()
+
+        inner.bind("<Configure>", on_inner)
+        canvas.bind("<Configure>", on_canvas)
+        # 窗口本身改变大小时也要重算折行：canvas 的 <Configure> 早于最终布局，
+        # 只靠它会让 wraplength 停在旧值。
+        self.bind("<Configure>", self._on_window_resize, add="+")
+
+        def on_wheel(event):
+            if canvas.bbox("all") is None:
+                return
+            if canvas.winfo_height() >= canvas.bbox("all")[3]:
+                return
+            delta = -1 if getattr(event, "num", 0) == 4 else (
+                1 if getattr(event, "num", 0) == 5 else (-event.delta // 120))
+            canvas.yview_scroll(delta, "units")
+
+        canvas.bind_all("<MouseWheel>", on_wheel)
+        canvas.bind_all("<Button-4>", on_wheel)
+        canvas.bind_all("<Button-5>", on_wheel)
+
+        self._feat_canvas = canvas
+        self._feat_inner = inner
+
+        for f in self.features:
+            row = ttk.Frame(inner)
+            row.pack(fill="x", padx=4, pady=(3, 4))
+
+            head = ttk.Frame(row)
+            head.pack(fill="x")
+            ttk.Checkbutton(head, text=self.feature_label(f),
+                            variable=self.feature_vars[f["id"]]).pack(side="left")
+            ttk.Button(head, text=self.t("restore"), width=7,
+                       command=lambda fid=f["id"]: self._start_restore(fid)).pack(
+                side="right", padx=(8, 4))
+
+            desc = self.feature_desc(f)
+            if desc:
+                lbl = ttk.Label(row, text=desc, foreground="#666", justify="left",
+                                wraplength=760)
+                lbl.pack(anchor="w", padx=(24, 4), pady=(1, 0))
+                self._desc_labels.append(lbl)
+
+        note = ttk.Label(inner, text=self.t("guide_note"), foreground="#888",
+                         justify="left", wraplength=760)
+        note.pack(anchor="w", padx=(4, 4), pady=(4, 0))
+        self._desc_labels.append(note)
+
+        tip = ttk.Label(inner, text=self.t("restore_tip"), foreground="#888",
+                        justify="left", wraplength=760)
+        tip.pack(anchor="w", padx=(4, 4), pady=(2, 8))
+        self._desc_labels.append(tip)
+
+    def _on_window_resize(self, event=None):
+        """窗口尺寸变化后重算折行（拖动结束时 layout 才稳定，延迟一点再算）。"""
+        if event is not None and event.widget is not self:
+            return
+        if getattr(self, "_wrap_job", None) is not None:
+            try:
+                self.after_cancel(self._wrap_job)
+            except tk.TclError:
+                pass
+        self._wrap_job = self.after(120, self._sync_feature_wrap)
+
+    def _sync_feature_wrap(self):
+        """按功能区实际宽度调整说明文字的折行宽度。"""
+        self._wrap_job = None
+        if self._feat_inner is None:
+            return
+        width = self._feat_inner.winfo_width()
+        if width <= 1:
+            width = self._feat_canvas.winfo_width() if self._feat_canvas else 0
+        if width <= 1:
+            return
+        wrap = max(320, width - 60)
+        changed = False
+        for lbl in self._desc_labels:
+            try:
+                if int(lbl.cget("wraplength")) != wrap:
+                    lbl.configure(wraplength=wrap)
+                    changed = True
+            except tk.TclError:
+                pass
+        if changed and self._feat_canvas is not None:
+            self._feat_canvas.configure(scrollregion=self._feat_canvas.bbox("all"))
+
+    def _about(self):
+        win = tk.Toplevel(self)
+        win.title(self.t("about_title"))
+        win.transient(self)
+        win.geometry("640x520")
+        win.minsize(520, 400)
+
+        frame = ttk.Frame(win, padding=12)
+        frame.pack(fill="both", expand=True)
+
+        text = tk.Text(frame, wrap="word", height=20)
+        sb = ttk.Scrollbar(frame, command=text.yview)
+        text.configure(yscrollcommand=sb.set)
+        text.pack(side="left", fill="both", expand=True)
+        sb.pack(side="right", fill="y")
+
+        text.tag_configure("h1", font=("", 11, "bold"), spacing1=2, spacing3=6)
+        text.tag_configure("name", font=("", 10, "bold"), spacing1=8)
+        text.tag_configure("body", foreground="#444", lmargin1=14, lmargin2=14,
+                           spacing3=4)
+        text.tag_configure("muted", foreground="#777")
+
+        text.insert("end", ABOUT_INTRO[self.lang], "muted")
+        head = "────────────────  贡献者 / Contributors  ────────────────\n"
+        text.insert("end", "\n" + head, "h1")
+        for name, body in CONTRIBUTORS[self.lang]:
+            text.insert("end", name + "\n", "name")
+            text.insert("end", body + "\n", "body")
+
+        text.configure(state="disabled")
+
+        ttk.Button(win, text=self.t("close"), command=win.destroy).pack(
+            pady=(0, 12))
+        win.bind("<Escape>", lambda _e: win.destroy())
+        win.focus_set()
 
     def _on_lang(self, _event=None):
         if self.busy:
@@ -329,7 +556,7 @@ class App(tk.Tk):
                     self._log(self.t("log_guide_fail") % exc)
                     self._log(self.t("log_guide_hint") % hint)
                     self._log("如果只是改数值 / 换字体 / 异版汉化 / 容量不同这类改动，"
-                             "勾选「一键兼容」再执行，工具会自动适配。")
+                              "勾选「一键兼容」再执行，工具会自动适配。")
                     self.status.set(self.t("status_guide_fail"))
                     title, body = self.t("guide_incompat"), self.t("guide_incompat_body") % (str(exc), hint)
                     self.after(0, lambda: messagebox.showerror(title, body))

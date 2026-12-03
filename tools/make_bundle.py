@@ -99,7 +99,7 @@ echo  If an error is shown above, send a screenshot of it.
 pause
 """
 
-README_TMPL = """重装机兵3 汉化版 —— ROM 补丁工具箱 {VERSION}
+README_TMPL = """重装机兵3 优化工具箱 {VERSION}（汉化版 ROM 补丁工具）
 ================================================================
 
 这是一个「免安装」整合包：自带 Python 运行时，**不需要另外安装 Python**。
