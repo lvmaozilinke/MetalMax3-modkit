@@ -99,6 +99,7 @@ def main(argv=None):
         return _restore_mode(args, features, log)
 
     base = rom_mod.read_rom(args.rom)
+    source_bytes = bytes(base)          # 复原备份要用打补丁前的那份
     log("输入：%s（%d 字节）" % (args.rom, len(base)))
 
     selected = [s.strip() for s in args.features.split(",") if s.strip()]
@@ -142,6 +143,8 @@ def main(argv=None):
             % (args.out, exc))
     log("输出：%s（%d 字节，压缩区 a=0x%X C=0x%X slack=%d）"
         % (args.out, len(out), info["a"], info["c"], info["slack"]))
+    restore_mod.save_backup(args.rom, source_bytes, args.out, selected,
+                            "compatify" in selected, out, log)
     return 0
 
 
