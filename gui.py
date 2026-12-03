@@ -16,7 +16,7 @@ from modkit import rom as rom_mod
 
 STRINGS = {
     "zh": {
-        "title": "重装机兵3 汉化版 ROM 补丁工具箱",
+        "title": "重装机兵3 汉化版 ROM 补丁工具箱 v1.5.1",
         "lang": "语言",
         "rom_frame": "1. 选择 ROM",
         "browse": "浏览…",
@@ -67,7 +67,7 @@ STRINGS = {
         "restore_failed": "复原失败",
     },
     "en": {
-        "title": "Metal Max 3 (Chinese patch) ROM ModKit",
+        "title": "Metal Max 3 (Chinese patch) ROM ModKit v1.5.1",
         "lang": "Language",
         "rom_frame": "1. Choose ROM",
         "browse": "Browse…",
