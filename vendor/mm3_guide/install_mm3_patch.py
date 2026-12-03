@@ -155,7 +155,11 @@ def match_engine(rom,code,profile):
         if not all(bytes(main.data[int(a)-main.ramAddress:int(a)-main.ramAddress+4]).hex()==blob
                    for a,blob in variant['sites'].items()):
             continue
-        expected=e['original_itcm_sha256'] if variant['itcm_bytes']==e['original_itcm_bytes'] else e['diagonal_itcm_sha256']
+        # 变体可自带 itcm_sha256（一键兼容注册的新底本变体，如 BGM mod 的
+        # 18292 字节 ITCM）；没有该字段时沿用原来的二选一逻辑，向后兼容。
+        expected=variant.get('itcm_sha256') or (
+            e['original_itcm_sha256'] if variant['itcm_bytes']==e['original_itcm_bytes']
+            else e['diagonal_itcm_sha256'])
         if matches(sha(itcm.data),expected):
             movement=variant['id'];break
     require(movement is not None,'ITCM或移动代码已改变；此profile仅支持原四向/既有259斜向底本。')

@@ -27,6 +27,7 @@ import os
 import struct
 import sys
 
+from . import patch as patch_mod
 from . import rom as rom_mod
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -244,7 +245,7 @@ def _revert_subset(image, features):
         hits = 0
         for run in feature.get("runs", []):
             off = run["offset"] - base
-            old = bytes.fromhex(run["old"])
+            old = patch_mod.old_variants(run)[0]
             new = bytes.fromhex(run["new"])
             if off < 0 or off + len(new) > len(out):
                 continue
@@ -298,6 +299,133 @@ def restore_canonical_engine(image, profile):
         "（可能相关的功能：%s）。图鉴补丁要求引擎与基准完全一致，"
         "请改用未打补丁的原始底本。"
         % ("、".join(sorted(set(detected))) or "未知来源"))
+
+
+# -------------------------------------------------- 4b. 新底本变体注册
+
+def register_base_variant(data, profile, log):
+    """把「引擎布局一致、但主段/ITCM 被第三方 mod 改过」的底本注册为新变体。
+
+    与 restore_canonical_engine 的区别：那里是把主段**回滚**到已知基准；
+    这里是不改一个字节，只把当前底本的指纹**加入允许列表** —— 用于用户
+    刻意保留的第三方改动（如地图 BGM / 战斗 BGM mod），回滚会破坏这些功能。
+
+    注册前提（缺一不可，保证图鉴 resident 的写死地址调用仍然成立）：
+      · ARM9 三段布局、入口、codeSettings、DTCM、Overlay 表与基准一致；
+      · 16 个图鉴钩子全部处于 before 态（未装过图鉴/无部分补丁）；
+      · arena_main 指针处于 before 态；
+      · ITCM 的移动站点（arena_itcm + sites）与某个已知变体一致，
+        或 ITCM 长度不同而站点一致（新 BGM 代码塞进 ITCM 的情况）；
+      · ITCM 长度不超过 Help 模块起点，不会覆盖图鉴帮助代码。
+
+    返回 (engine_overrides, 说明文字)。不满足前提时抛 CompatError。
+    """
+    _ndspy, _res = _vendor_modules()
+    rom = _ndspy.NintendoDSRom(bytes(data))
+    try:
+        code = rom.loadArm9()
+    except Exception:
+        raise CompatError("ARM9 无法解码，不能注册新底本变体。")
+    e = profile["engine"]
+    if len(code.sections) != 3:
+        raise CompatError("ARM9 段数不是 3，疑似已装图鉴，不能注册新底本变体。")
+    main, itcm, dtcm = code.sections
+
+    def require(cond, msg):
+        if not cond:
+            raise CompatError(msg)
+
+    require((main.ramAddress, len(main.data), main.bssSize)
+            == (e["main_address"], e["main_bytes"], 0),
+            "ARM9 主段布局与图鉴基准不同，不能自动适配。")
+    require(code.codeSettingsOffs == e["code_settings_offset"],
+            "SDK 设置位置与图鉴基准不同。")
+    require((itcm.ramAddress, itcm.bssSize) == (e["itcm_address"], 0),
+            "ITCM 地址或 BSS 与图鉴基准不同。")
+    dtcm_sha = _sha(dtcm.data)
+    dtcm_ok = ((dtcm.ramAddress, len(dtcm.data), dtcm.bssSize)
+               == (e["dtcm_address"], e["dtcm_bytes"], e["dtcm_BSS"]))
+    dtcm_ok = dtcm_ok and (dtcm_sha in e["dtcm_sha256"]
+                           if isinstance(e["dtcm_sha256"], list)
+                           else dtcm_sha == e["dtcm_sha256"])
+    require(dtcm_ok, "DTCM 与图鉴基准不同。")
+    require(_sha(rom.arm9OverlayTable) in e["overlay_table_sha256"]
+            if isinstance(e["overlay_table_sha256"], list)
+            else _sha(rom.arm9OverlayTable) == e["overlay_table_sha256"],
+            "Overlay 表与图鉴基准不同。")
+    overlays = rom.loadArm9Overlays()
+    require(bool(overlays) and
+            max(o.ramAddress + o.ramSize + o.bssSize for o in overlays.values())
+            == e["resident_address"],
+            "Overlay 末端与图鉴驻留地址不同。")
+    arena_main = struct.unpack_from(
+        "<I", main.data, e["arena_main_address"] - main.ramAddress)[0]
+    require(arena_main == e["arena_main_before"],
+            "主 Arena 指针已被其它补丁占用，不能注册新底本。")
+    bad = []
+    for row in profile["hooks"]:
+        at = row["address"] - main.ramAddress
+        old = bytes.fromhex(row["before"])
+        if bytes(main.data[at:at + len(old)]) != old:
+            bad.append("%08X" % row["address"])
+    require(not bad, "以下图鉴钩子已被改动/部分安装，不能注册新底本：%s" % bad[:5])
+
+    # ITCM 移动站点：必须匹配某个已知变体的 arena + sites
+    arena_itcm = struct.unpack_from(
+        "<I", main.data, e["arena_itcm_address"] - main.ramAddress)[0]
+    base_variant = None
+    for v in e["movement_variants"]:
+        if arena_itcm != v["arena_itcm_before"]:
+            continue
+        if all(bytes(main.data[int(a) - main.ramAddress:
+                               int(a) - main.ramAddress + 4]).hex() == blob
+               for a, blob in v["sites"].items()):
+            base_variant = v
+            break
+    require(base_variant is not None,
+            "ITCM 移动站点不属于任何已知变体（arena=0x%08X），不能自动适配。"
+            % arena_itcm)
+
+    tail_at = e["help_itcm_address"] - itcm.ramAddress
+    require(len(itcm.data) <= tail_at,
+            "ITCM 长度 %d 超过 Help 模块起点 %d，会覆盖图鉴帮助代码。"
+            % (len(itcm.data), tail_at))
+
+    engine = json.loads(json.dumps(e))
+    notes = []
+
+    # 主段：保留 mod 字节，只把归一化哈希加入允许列表
+    norm = bytearray(main.data)
+    for at, n in e["main_normalize_spans"]:
+        norm[at:at + n] = bytes(n)
+    nh = _sha(norm)
+    allowed = list(e["normalized_main_sha256"])
+    if nh not in allowed:
+        allowed.append(nh)
+        engine["normalized_main_sha256"] = allowed
+        notes.append("主段以当前字节为准（新增归一化哈希 %s…）" % nh[:12])
+
+    # ITCM：长度不同则注册新变体，自带 itcm_sha256（安装器已支持）
+    if len(itcm.data) not in {v["itcm_bytes"] for v in e["movement_variants"]}:
+        v = json.loads(json.dumps(base_variant))
+        v["id"] = "base_variant_%d" % len(itcm.data)
+        v["itcm_bytes"] = len(itcm.data)
+        v["itcm_sha256"] = _sha(itcm.data)
+        v["note"] = "第三方 mod 的 ITCM（保留原移动站点）"
+        engine["movement_variants"] = list(e["movement_variants"]) + [v]
+        notes.append("ITCM 新变体 %d 字节（sha %s…）已注册"
+                     % (len(itcm.data), v["itcm_sha256"][:12]))
+    elif _sha(itcm.data) not in (e["original_itcm_sha256"], e["diagonal_itcm_sha256"]):
+        # 长度撞上已知变体但内容不同：给该变体补 itcm_sha256
+        variants = json.loads(json.dumps(e["movement_variants"]))
+        for v in variants:
+            if v["itcm_bytes"] == len(itcm.data):
+                v["itcm_sha256"] = _sha(itcm.data)
+        engine["movement_variants"] = variants
+        notes.append("ITCM 内容哈希已更新为 %s…" % _sha(itcm.data)[:12])
+
+    require(notes, "底本与基准一致，无需注册新变体。")
+    return engine, "；".join(notes)
 
 
 # ------------------------------------------------------- 5. 结构等价校验
@@ -455,16 +583,23 @@ def compatify(rom_bytes, log=print):
         image = rom_mod.decode_image(data)
     except Exception:
         image = None
+    engine_overrides = None
     if image is not None:
-        image, reverted, note = restore_canonical_engine(image, profile)
-        if reverted:
-            try:
-                data, _info = rom_mod.rebuild_rom(data, image)
-            except SystemExit as exc:
-                raise CompatError("回退工具箱功能时重打包失败：%s" % exc)
-            actions.append("引擎还原：" + note)
-        elif note:
-            actions.append("引擎校验：" + note)
+        try:
+            image, reverted, note = restore_canonical_engine(image, profile)
+            if reverted:
+                try:
+                    data, _info = rom_mod.rebuild_rom(data, image)
+                except SystemExit as exc:
+                    raise CompatError("回退工具箱功能时重打包失败：%s" % exc)
+                actions.append("引擎还原：" + note)
+            elif note:
+                actions.append("引擎校验：" + note)
+        except CompatError as exc:
+            # 主段无法回滚到基准：尝试「底本变体注册」——保留第三方 mod 字节，
+            # 只把当前指纹加入派生 profile 的允许列表（如地图/战斗 BGM mod）。
+            engine_overrides, note = register_base_variant(data, profile, log)
+            actions.append("底本兼容：" + note)
 
     # ---- 4. 结构等价校验 → 派生 profile -------------------------------
     ndspy_rom, _res = _vendor_modules()
@@ -476,5 +611,9 @@ def compatify(rom_bytes, log=print):
         actions.append("结构校验：" + note)
 
     derived = derive_profile(profile, data, actions)
-    actions.append("已生成派生 profile：资源身份校验降级为结构等价，引擎层校验保持严格")
+    if engine_overrides:
+        derived["engine"] = engine_overrides
+        derived["relaxed_checks"].append(
+            "engine: 新底本变体注册（保留第三方 mod，只扩展主段/ITCM 指纹允许列表）")
+    actions.append("已生成派生 profile：资源身份校验降级为结构等价，引擎层按当前底本指纹校验")
     return CompatResult(data, derived, needs_install=True, actions=actions)

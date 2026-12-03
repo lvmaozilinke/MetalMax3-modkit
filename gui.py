@@ -11,6 +11,7 @@ from tkinter import filedialog, messagebox, ttk
 
 from modkit import guide as guide_mod
 from modkit import patch as patch_mod
+from modkit import restore as restore_mod
 from modkit import rom as rom_mod
 
 STRINGS = {
@@ -53,6 +54,17 @@ STRINGS = {
         "log_error": "错误：%s",
         "out_denied": "无法写入输出文件：\n%s\n\n可能原因：该位置不可写、磁盘已满，或整个工具箱是从「低完整性」目录解压出来的（Windows 会拦截低完整性进程写普通目录）。\n\n处理办法：换一个可写位置（例如「桌面」或 D 盘根目录）再试；或把整个工具箱文件夹复制到 C 盘普通目录（例如 C:\\MM3Tools）后重新运行。",
         "out_dir_denied": "输出目录不可写：\n%s\n\n请换一个可写位置（例如「桌面」或 D 盘根目录），或把整个工具箱文件夹复制到 C 盘普通目录（例如 C:\\MM3Tools）后重新运行。",
+        "restore": "复原",
+        "restore_all": "全部复原",
+        "restore_tip": "复原到未安装此功能前的状态；图鉴需要打补丁时保存的备份",
+        "restore_title": "复原确认",
+        "restore_confirm": "将生成一份已复原「%s」的新 ROM，原文件不会被修改。\n继续吗？",
+        "restore_all_confirm": "将生成一份「全部复原」的新 ROM（回到打补丁前的原始状态），原文件不会被修改。\n继续吗？",
+        "status_restoring": "复原中…",
+        "log_restore_out": "复原输出：%s（%d 字节）",
+        "log_restore_done": "复原完成。请用模拟器打开新 ROM，并读取游戏内存档（不要用旧即时存档）。",
+        "log_restore_note": "  | %s",
+        "restore_failed": "复原失败",
     },
     "en": {
         "title": "Metal Max 3 (Chinese patch) ROM ModKit",
@@ -93,6 +105,17 @@ STRINGS = {
         "log_error": "Error: %s",
         "out_denied": "Cannot write the output file:\n%s\n\nPossible causes: the location is not writable, the disk is full, or the toolbox was extracted into a Low-integrity folder (Windows blocks Low-integrity processes from writing to normal folders).\n\nWhat to do: choose a writable location (for example the Desktop or the root of drive D), or copy the whole toolbox folder to a normal folder on drive C (for example C:\\MM3Tools) and run it again.",
         "out_dir_denied": "The output folder is not writable:\n%s\n\nChoose a writable location (for example the Desktop or the root of drive D), or copy the whole toolbox folder to a normal folder on drive C (for example C:\\MM3Tools) and run it again.",
+        "restore": "Restore",
+        "restore_all": "Restore all",
+        "restore_tip": "Restore to the state before this feature was installed; the bestiary needs the backup saved when patching",
+        "restore_title": "Restore",
+        "restore_confirm": "A new ROM with \"%s\" restored will be created. The original file is not modified.\nContinue?",
+        "restore_all_confirm": "A fully restored ROM (back to the original unpatched state) will be created. The original file is not modified.\nContinue?",
+        "status_restoring": "Restoring…",
+        "log_restore_out": "Restored output: %s (%d bytes)",
+        "log_restore_done": "Restore complete. Open the new ROM in an emulator and load the in-game save (do not use an old savestate).",
+        "log_restore_note": "  | %s",
+        "restore_failed": "Restore failed",
     },
 }
 
@@ -154,13 +177,17 @@ class App(tk.Tk):
         for f in self.features:
             row = ttk.Frame(frm_feat)
             row.pack(fill="x", padx=8, pady=2)
+            ttk.Button(row, text=self.t("restore"), width=7,
+                       command=lambda fid=f["id"]: self._start_restore(fid)).pack(side="right", padx=(8, 0))
             ttk.Checkbutton(row, text=self.feature_label(f), variable=self.feature_vars[f["id"]]).pack(side="left")
             desc = self.feature_desc(f)
             if desc:
-                ttk.Label(row, text=desc, foreground="#666", wraplength=600,
+                ttk.Label(row, text=desc, foreground="#666", wraplength=560,
                           justify="left").pack(side="left", padx=(8, 0))
         ttk.Label(frm_feat, text=self.t("guide_note"), foreground="#888",
-                  wraplength=760, justify="left").pack(anchor="w", padx=8, pady=(4, 6))
+                  wraplength=760, justify="left").pack(anchor="w", padx=8, pady=(4, 0))
+        ttk.Label(frm_feat, text=self.t("restore_tip"), foreground="#888",
+                  wraplength=760, justify="left").pack(anchor="w", padx=8, pady=(0, 6))
 
         frm_out = ttk.LabelFrame(self.body, text=self.t("out_frame"))
         frm_out.pack(fill="x", **pad)
@@ -171,6 +198,9 @@ class App(tk.Tk):
         frm_btn.pack(fill="x", **pad)
         self.btn_run = ttk.Button(frm_btn, text=self.t("run"), command=self._start)
         self.btn_run.pack(side="left")
+        self.btn_restore_all = ttk.Button(frm_btn, text=self.t("restore_all"),
+                                          command=lambda: self._start_restore(None))
+        self.btn_restore_all.pack(side="left", padx=(8, 0))
         if not self.status.get():
             self.status.set(self.t("status_idle"))
         ttk.Label(frm_btn, textvariable=self.status, foreground="#0a6").pack(side="left", padx=12)
@@ -184,6 +214,8 @@ class App(tk.Tk):
         self.log.configure(yscrollcommand=sb.set)
 
     def _on_lang(self, _event=None):
+        if self.busy:
+            return
         self.lang = "zh" if self.lang_var.get() == "中文" else "en"
         self.status.set("")
         self._build()
@@ -285,6 +317,7 @@ class App(tk.Tk):
     def _run(self, rom, out, selected):
         try:
             base = rom_mod.read_rom(rom)
+            source_bytes = bytes(base)
             self._log(self.t("log_input") % (rom, len(base)))
 
             if patch_mod.bundles_of(self.features, selected):
@@ -322,6 +355,8 @@ class App(tk.Tk):
                 self.status.set(self.t("status_failed"))
                 self.after(0, lambda m=msg: messagebox.showerror(self.t("err_title"), m))
                 return
+            restore_mod.save_backup(rom, source_bytes, out, selected,
+                                    "compatify" in selected, out_bytes, self._log)
             self._log(self.t("log_output") % (out, len(out_bytes)))
             self._log(self.t("log_done"))
             self.status.set(self.t("status_done"))
@@ -338,6 +373,72 @@ class App(tk.Tk):
         finally:
             self.busy = False
             self.btn_run.configure(state="normal")
+            self.btn_restore_all.configure(state="normal")
+
+    # ---------------------------------------------------------- restore
+    def _start_restore(self, fid):
+        if self.busy:
+            return
+        rom = self.rom_path.get().strip()
+        out = self.out_path.get().strip()
+        if not rom or not os.path.isfile(rom):
+            messagebox.showwarning(self.t("warn"), self.t("need_rom"))
+            return
+        if not out:
+            messagebox.showwarning(self.t("warn"), self.t("need_out"))
+            return
+        if os.path.abspath(out) == os.path.abspath(rom):
+            messagebox.showwarning(self.t("warn"), self.t("same_path"))
+            return
+        ok, why = self._probe_writable(out)
+        if not ok:
+            detail = self._output_dir(out) + "\n" + why
+            self.status.set(self.t("status_failed"))
+            msg = self.t("out_dir_denied") % detail
+            self._log(msg)
+            messagebox.showerror(self.t("err_title"), msg)
+            return
+        if fid is None:
+            body = self.t("restore_all_confirm")
+        else:
+            label = next((self.feature_label(f) for f in self.features if f["id"] == fid), fid)
+            body = self.t("restore_confirm") % label
+        if not messagebox.askyesno(self.t("restore_title"), body):
+            return
+        if os.path.exists(out) and not messagebox.askyesno(self.t("confirm"), self.t("overwrite_q") % out):
+            return
+        self.busy = True
+        self.btn_run.configure(state="disabled")
+        self.btn_restore_all.configure(state="disabled")
+        self.status.set(self.t("status_restoring"))
+        threading.Thread(target=self._run_restore, args=(fid, rom, out), daemon=True).start()
+
+    def _run_restore(self, fid, rom, out):
+        try:
+            data = rom_mod.read_rom(rom)
+            self._log(self.t("log_input") % (rom, len(data)))
+            result, notes = restore_mod.restore(data, rom, fid, self.features, self._log)
+            for note in notes:
+                self._log(self.t("log_restore_note") % note)
+            with open(out, "wb") as fp:
+                fp.write(result)
+            self._log(self.t("log_restore_out") % (out, len(result)))
+            self._log(self.t("log_restore_done"))
+            self.status.set(self.t("status_done"))
+        except SystemExit as exc:
+            self._log(self.t("log_error") % exc)
+            self.after(0, lambda e=str(exc): messagebox.showerror(self.t("restore_failed"), e))
+            self.status.set(self.t("status_failed"))
+        except Exception as exc:  # noqa: BLE001
+            import traceback
+            self._log(self.t("log_error") % exc)
+            self._log(traceback.format_exc())
+            self.after(0, lambda e=str(exc): messagebox.showerror(self.t("restore_failed"), e))
+            self.status.set(self.t("status_failed"))
+        finally:
+            self.busy = False
+            self.btn_run.configure(state="normal")
+            self.btn_restore_all.configure(state="normal")
 
 
 def main():

@@ -44,20 +44,50 @@ def load_features():
     return items
 
 
+def old_variants(run):
+    """返回 run 允许的所有 old 字节。
+
+    old 可以是十六进制字符串（单一底本），也可以是字符串列表（同一补丁的
+    多个历史版本 / 不同底本）。第一个值视为规范原版，用于回退。
+    """
+    raw = run["old"]
+    values = [raw] if isinstance(raw, str) else list(raw)
+    return [bytes.fromhex(x) for x in values]
+
+
 def _apply_runs(image, feature):
     base = feature.get("base", 0x02000000)
-    changed = 0
-    for run in feature["runs"]:
+    runs = feature["runs"]
+
+    # 「已经打过」的判定：把本功能所有 run 依次写完的最终形态算出来，
+    # 若每一处都已经是最终形态，就整段跳过 —— 这样即使某个 run 的字节
+    # 被相邻 run 覆盖（例如先还原指令、再在同一处下钩），重复应用也不会误报。
+    final = bytearray(image)
+    for run in runs:
         off = run["offset"] - base
-        old = bytes.fromhex(run["old"])
+        new = bytes.fromhex(run["new"])
+        final[off:off + len(new)] = new
+    if all(bytes(image[run["offset"] - base:
+                          run["offset"] - base + len(bytes.fromhex(run["new"]))])
+           == bytes(final[run["offset"] - base:
+                           run["offset"] - base + len(bytes.fromhex(run["new"]))])
+           for run in runs):
+        return 0
+
+    changed = 0
+    for run in runs:
+        off = run["offset"] - base
+        olds = old_variants(run)
+        old = olds[0]
         new = bytes.fromhex(run["new"])
         cur = bytes(image[off:off + len(old)])
         if cur == new:
             continue                      # 已经打过了
-        if cur != old:
+        if cur not in olds:
             raise PatchError(
                 "%s: 地址 %08X 处字节不匹配\n  期望 %s\n  实际 %s\n（ROM 不是该功能支持的底本，或已被其它补丁改过）"
-                % (feature["id"], run["offset"], old.hex(), cur.hex()))
+                % (feature["id"], run["offset"],
+                   " / ".join(x.hex() for x in olds), cur.hex()))
         image[off:off + len(new)] = new
         changed += len(new)
     return changed
@@ -72,6 +102,24 @@ def bundles_of(features, selected):
         if f is not None and f.get("kind") == "bundle" and f.get("bundle") not in out:
             out.append(f["bundle"])
     return out
+
+
+def install_pipeline(rom_bytes, features, selected, log=print, compat=False):
+    """从一份 ROM 出发安装选中功能，返回 (新 ROM, 统计列表)。
+
+    GUI 的正常安装与「复原」从备份重建共用同一条流水线，保证两次的
+    字节结果一致。selected 里可以包含 bundle（图鉴）和 option（一键兼容）。
+    """
+    from . import guide as guide_mod
+    from . import rom as rom_mod
+
+    base = bytearray(rom_bytes)
+    if bundles_of(features, selected):
+        base = guide_mod.install(base, log, compat=compat)
+    image = rom_mod.decode_image(base)
+    image, done = apply_features(image, features, selected)
+    out, _info = rom_mod.rebuild_rom(base, image)
+    return out, done
 
 
 def apply_features(image, features, selected):

@@ -1,12 +1,12 @@
 {
   "id": "guide_2r_catalog",
-  "label": "图鉴 + 2R 调查框（匿名大佬开发，叶洛洛完善）",
+  "label": "图鉴 + 2R 调查框（匿名大佬开发）",
   "description": "双屏图鉴（怪物/战车装备/人类装备/说明）与二代式对话框调查（A 空查气泡、X 详情、L/R 分类、A 键动作循环）。两者由同一个第三方补丁包提供，一起安装。",
   "requires": [],
   "kind": "bundle",
   "bundle": "guide",
   "order": 30,
   "runs": [],
-  "label_en": "Bestiary + 2R investigation box (by anonymous dev, improved by 叶洛洛)",
+  "label_en": "Bestiary + 2R investigation box (anonymous dev)",
   "description_en": "Dual-screen bestiary and 2R-style dialogue/investigation (A empty-check bubble, X details, L/R categories, A animation loop). Same third-party package; Chinese ROM only."
 }

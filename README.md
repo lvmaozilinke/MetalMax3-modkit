@@ -17,7 +17,7 @@
 | --- | --- | --- | --- |
 | `8dir_axis_collision` | 八方向移动 + 逐轴碰撞 | ✅ | ✅ |
 | `low_encounter` | 低遇敌率曲线 | ✅ | ✅ |
-| `compatify` | 一键兼容（匿名大佬开发，叶洛洛完善） | ✅ | ❌ |
+| `compatify` | 一键兼容 + 底本兼容（匿名大佬开发，叶洛洛完善） | ✅ | ❌ |
 | `guide_2r_catalog` | 图鉴 + 2R 调查框（匿名大佬开发，叶洛洛完善） | ✅ | ❌（见下） |
 | `cross_vehicle_equip` | 跨车装备（共享货架） | ✅ | ✅ |
 | `vehicle_drop_shelf` | 战车相关掉落物选择货架位置 | ✅ | ✅ |
@@ -35,13 +35,20 @@
 勾上「一键兼容」后，工具会先做兼容化再装图鉴：
 
 1. **容器归一** —— 容量、卡带ID、ARM9 入口地址、头部 CRC16、RSA 指针
-2. **引擎还原** —— 把主段还原成图鉴补丁要求的基准（用**归一化哈希反推**
-   该还原哪几项，不盲目回退）
+2. **引擎还原 / 底本兼容** —— 先试「回滚到图鉴基准」（用**归一化哈希反推**
+   该还原哪几项，不盲目回退）；回滚不了再走「底本变体注册」：
+   **不改一个字节**，只把当前主段归一化哈希与 ITCM 哈希加进派生 profile 的
+   白名单 —— 用于用户刻意保留的第三方改动（地图 BGM / 战斗 BGM / 改数值 / 换字体）。
 3. **资源适配** —— 把「精确哈希」降级为「结构等价」：字体几何与字位空闲、
-   文本表行数、模型成员齐全即可；引擎层校验保持严格
+   文本表行数、模型成员齐全即可。
 
 已经装过图鉴的 ROM 则走「刷新驻留段」，直接换成随包资产的最新版本
 （含显示修复），不重装、不动任何资源。
+
+★ 底本变体注册的准入条件（缺一不可，不满足就报出卡点并停止）：
+  ARM9 三段布局 / 入口 / codeSettings、DTCM 哈希、Overlay 表哈希、
+  16 个图鉴钩子全部处于未安装态、`arena_main` 指针处于未占用态、
+  ITCM 移动站点匹配某个已知变体、ITCM 长度不超过 Help 模块起点。
 
 ★ 边界：图鉴驻留段内部是写死地址的引擎调用，所以**引擎层必须一致**。
   ARM9 主段被改坏时会明确报出卡在哪一项并停下，不会瞎改 ROM。
@@ -95,6 +102,10 @@
 
 **不修改车辆容量、不修改物品数据**，只改掉落流程的分支判断与列表填充。
 
+**1.5 起**改成「保留原版退出条件」的写法：主角步行 / 不在车上时不再强制
+进入货仓界面（1.3 / 1.4 会进，可能黑屏死机）。装过旧版补丁的 ROM 可以
+直接勾选本功能原地升级 —— `old` 里同时列了原版字节和旧版补丁字节。
+
 ### 用法
 
 **可视化界面**（Windows，无需安装依赖）：
@@ -114,6 +125,26 @@ python -m modkit.cli --rom 原版.nds --out 输出.nds --features 8dir_axis_coll
 ```
 
 `--allow-guide-failure`：图鉴补丁不兼容时跳过它、继续安装其它功能。
+
+**复原（撤销补丁）**：
+
+```bash
+python -m modkit.cli --rom 已打补丁.nds --out 复原.nds --restore all
+python -m modkit.cli --rom 已打补丁.nds --out 复原.nds --restore vehicle_drop_shelf
+```
+
+GUI 里每个功能行右侧有「复原」按钮，底部有「全部复原」。每次安装成功后，
+工具会在**输出 ROM 同目录**建一个隐藏目录 `.<文件名>.mm3restore/`，存下
+打补丁前的原始 ROM 与记录（`original.nds` + `records/<输出SHA>.json`）；
+复原时从这份原始 ROM 重新构建、跳过指定功能，所以结果严格等于打补丁前。
+
+* 备份按「输入 SHA256」分子目录，同一输出路径打不同组合也不会互相覆盖；
+  工具箱根目录另有 `restore_index.json`，ROM 被拷到模拟器目录后仍能凭
+  字节 SHA256 找回来。
+* 「图鉴 + 2R 调查框」是同一个补丁包，复原时一起去掉。
+* 复原「八方向移动」时，依赖它的「低遇敌率曲线」会自动一起复原。
+* 旧版工具（1.4 及以前）生成的 ROM 没有备份，**无法复原** —— 部分底本
+  自带八方向补丁，单看字节分不清是谁装的，所以宁可拒绝也不逆向乱改。
 
 ### 底本要求（工具会自动规整）
 
@@ -198,7 +229,7 @@ NDS 的 ARM9 区是"明文引导桩 + 反向 LZ77 压缩块"。工具：解码 �
 ### 目录
 
 ```
-modkit/      核心：pack.py（LZ 编解码）、rom.py（解码/重打包/底本规整）、patch.py、guide.py、cli.py
+modkit/      核心：pack.py（LZ 编解码）、rom.py（解码/重打包/底本规整）、patch.py、guide.py、restore.py、cli.py
 features/    功能脚本（一个功能一个 JSON）
 gui.py       Windows 可视化界面（中英切换）
 tools/       make_feature.py（生成功能）、make_release.py（生成版本文件夹）
@@ -211,7 +242,8 @@ vendor/      第三方图鉴补丁（原样收录）
 
 * 本仓库代码：MIT。
 * 图鉴与调查补丁：由**匿名大佬**开发，版权归其作者；本仓库原样收录于 `vendor/mm3_guide/`，不主张任何权利。
-* 图鉴显示修复、副屏 OAM 快照方案、悬赏页恢复正常、一键兼容引擎：由 **叶洛洛** 完善。
+* 图鉴显示修复、副屏 OAM 快照方案、悬赏页恢复正常、一键兼容引擎、底本兼容：由 **叶洛洛** 完善。
+* 复原（backup/restore）模块：由 **叶洛洛** 提出并实现。
 
 ---
 
@@ -229,7 +261,7 @@ version. Works with the Chinese fan-translation and the English translation (see
 | --- | --- | --- | --- |
 | `8dir_axis_collision` | 8-way movement + per-axis collision | ✅ | ✅ |
 | `low_encounter` | Lower encounter rate (high-rate areas) | ✅ | ✅ |
-| `compatify` | One-click compatibility (by anonymous dev, improved by 叶洛洛) | ✅ | ❌ |
+| `compatify` | One-click compatibility + base-ROM adaptation (by anonymous dev, improved by 叶洛洛) | ✅ | ❌ |
 | `guide_2r_catalog` | Bestiary + 2R investigation box (by anonymous dev, improved by 叶洛洛) | ✅ | ❌ (see below) |
 | `cross_vehicle_equip` | Cross-vehicle equipment (shared shelf) | ✅ | ✅ |
 | `vehicle_drop_shelf` | Vehicle drop: choose the shelf slot | ✅ | ✅ |
@@ -395,5 +427,6 @@ vendor/      third-party bestiary patch (verbatim)
 * Code in this repository: MIT.
 * Bestiary & investigation patch: developed by an **anonymous developer**, copyright belongs to its
   author; included verbatim under `vendor/mm3_guide/` without any claim of ownership.
-* Bestiary display fix, sub-screen OAM snapshot scheme, bounty-page restoration and the
-  one-click compatibility engine: improved by **叶洛洛**.
+* Bestiary display fix, sub-screen OAM snapshot scheme, bounty-page restoration, the
+  one-click compatibility engine and base-ROM adaptation: improved by **叶洛洛**.
+* Restore (backup/restore) module: designed and implemented by **叶洛洛**.

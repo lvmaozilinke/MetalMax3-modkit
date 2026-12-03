@@ -6,3 +6,7 @@ rom/
 *.ml*
 dist/
 build/
+
+# 复原功能的运行时备份（不要提交）
+restore_index.json
+.*.mm3restore/
