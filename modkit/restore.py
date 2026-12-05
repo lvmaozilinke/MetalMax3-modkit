@@ -231,8 +231,7 @@ def restore(rom_bytes, rom_path, fid, features, log=print):
         except Exception:
             pass
         if out == rom_bytes:
-            raise patch_mod.PatchError(
-                "复原后 ROM 与输入完全相同。备份中已含对应补丁，无法用这份备份移除。")
+            raise patch_mod.PatchError("复原后 ROM 与输入完全相同。备份中已含对应补丁，无法用这份备份移除。")
         notes = ["已复原：%s" % (fid if fid is not None else "全部功能")]
         if fid is not None:
             dropped = [x for x in installed if x in exclude and x != fid]

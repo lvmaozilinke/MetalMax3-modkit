@@ -267,8 +267,6 @@ def restore_canonical_engine(image, profile):
 
     返回 (新镜像, 还原说明, 说明文字)。无法还原时抛 CompatError。
     """
-    from . import patch as patch_mod
-
     engine = profile["engine"]
     target = engine["normalized_main_sha256"]
     if _normalized_main_hash(image, profile) in target:
@@ -571,6 +569,9 @@ def compatify(rom_bytes, log=print):
     # ---- 2. 已装图鉴？→ 刷新驻留段 ------------------------------------
     state = detect_installed(data, profile)
     if state["installed"]:
+        from .guide_lazy.install import legacy_catalog_matches
+        if not legacy_catalog_matches(state["code"].sections[3]):
+            raise CompatError("已装旧图鉴含不同的图鉴资料布局，未覆盖；请使用受支持的原始中文底本。")
         try:
             data, note = refresh_resident(data, profile, log)
         except CompatError as exc:

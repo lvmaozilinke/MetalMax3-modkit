@@ -7,12 +7,13 @@ ARM9 引擎与它一致；对资源（字体 / 文本表 / 模型）则用精确
 
 开启「一键兼容」后，先由 modkit.compat 把 ROM 归一 / 适配：
   · 容量、卡带ID、ARM9 入口地址、头部 CRC16、RSA 指针
-  · 已经装过图鉴的 ROM → 直接刷新驻留段（不重装、不动资源）
+  · 已装旧图鉴的 ROM → 校验旧资料并刷新基础驻留段，不重装 NitroFS
   · 资源被改过（改数值 / 换字体 / 换模型 / 异版汉化）→ 生成派生 profile，
     把资源身份校验降级为结构等价；引擎层校验保持严格
 """
 import json
 import os
+import struct
 import subprocess
 import sys
 import tempfile
@@ -57,10 +58,18 @@ def _run_installer(src, dst, log, profile_path=None):
         return fp.read()
 
 
-def install(rom_bytes, log=print, compat=False):
-    """调用第三方安装器，返回安装后的 ROM 字节。"""
+def prepare(rom_bytes, log=print, compat=False):
+    """先准备旧图鉴底本；普通 ARM9 补丁应用后，再调用 finish。"""
     if not available():
         raise SystemExit("内置图鉴补丁缺失（vendor/mm3_guide/install_mm3_patch.py）")
+
+    from .guide_lazy import install as lazy
+    try:
+        if lazy.installed(rom_bytes):
+            log("  | 已安装且校验通过：按需图鉴，无需重装")
+            return bytes(rom_bytes)
+    except (ValueError, IndexError, KeyError, OSError, struct.error) as exc:
+        raise GuideIncompatible(str(exc)) from exc
 
     profile_path = None
     profile_tmp = None
@@ -116,5 +125,23 @@ def install(rom_bytes, log=print, compat=False):
             except OSError:
                 pass
 
-    log("图鉴与调查补丁已安装（%d 字节）" % len(data))
+    log("图鉴与调查基础补丁已准备（%d 字节）" % len(data))
     return data
+
+
+def finish(rom_bytes, log=print):
+    """Convert to the release lazy layout after all selected byte patches."""
+    from .guide_lazy import install as lazy
+    try:
+        data, reclaimed = lazy.build(rom_bytes)
+    except (AssertionError, ValueError, IndexError, KeyError, OSError, struct.error) as exc:
+        reason = str(exc) or "引擎、资源或封装布局与已验证版本不一致"
+        raise GuideIncompatible("按需图鉴转换失败：%s" % reason) from exc
+    if reclaimed:
+        log("已安装按需图鉴 + 2R 调查框；释放常驻空间 %d 字节。" % reclaimed)
+    return data
+
+
+def install(rom_bytes, log=print, compat=False):
+    """Install the bestiary alone; the shared multi-feature pipeline uses both stages."""
+    return finish(prepare(rom_bytes, log, compat), log)

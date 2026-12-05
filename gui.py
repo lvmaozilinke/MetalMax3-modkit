@@ -16,59 +16,33 @@ from modkit import rom as rom_mod
 
 STRINGS = {
     "zh": {
-        "title": "重装机兵3 优化工具箱 v1.5.1",
-        "lang": "语言",
-        "rom_frame": "1. 选择 ROM",
-        "browse": "浏览…",
-        "feat_frame": "2. 勾选要安装的功能",
-        "guide_note": "注：图鉴与 2R 调查框由同一个第三方补丁包提供，作为一项功能一起安装（仅支持中文汉化底本）。",
-        "out_frame": "3. 输出",
-        "save_as": "另存为…",
-        "run": "开始执行",
-        "log_frame": "日志",
-        "status_idle": "请选择 ROM",
-        "status_running": "执行中…",
-        "status_done": "完成",
-        "status_failed": "失败",
-        "status_guide_fail": "失败：底本不兼容",
-        "warn": "提示",
-        "need_rom": "请选择一个存在的 ROM 文件",
-        "need_out": "请选择输出文件",
-        "same_path": "输出不能和输入相同",
-        "need_feature": "至少勾选一个功能",
-        "overwrite_q": "输出文件已存在，覆盖吗？\n%s",
-        "confirm": "确认",
-        "err_title": "执行失败",
-        "guide_incompat": "底本不兼容",
-        "guide_incompat_body": "图鉴补丁不支持这份 ROM：\n%s\n\n请改用 " + "%s" + "，或取消勾选「图鉴 + 2R 调查框」只安装其它功能。",
-        "base_hint": "汉化版底本（66,103,592 字节的联机修复版，或 64MiB 的泛游系原版）",
-        "log_input": "输入：%s（%d 字节）",
-        "log_installed": "图鉴与调查补丁已安装（%d 字节）",
-        "log_image": "ARM9 镜像：%d 字节",
-        "log_applied": "已应用：%s（%d 字节）",
-        "log_bundle": "已安装：%s（第三方补丁包）",
-        "log_output": "输出：%s（%d 字节）",
-        "log_done": "完成。请用模拟器打开新 ROM，并读取游戏内存档（不要用旧即时存档）。",
-        "log_guide_fail": "图鉴与调查补丁安装失败：%s",
-        "log_guide_hint": "请改用 " + "%s" + "，或取消勾选「图鉴 + 2R 调查框」。",
-        "log_error": "错误：%s",
-        "out_denied": "无法写入输出文件：\n%s\n\n可能原因：该位置不可写、磁盘已满，或整个工具箱是从「低完整性」目录解压出来的（Windows 会拦截低完整性进程写普通目录）。\n\n处理办法：换一个可写位置（例如「桌面」或 D 盘根目录）再试；或把整个工具箱文件夹复制到 C 盘普通目录（例如 C:\\MM3Tools）后重新运行。",
-        "out_dir_denied": "输出目录不可写：\n%s\n\n请换一个可写位置（例如「桌面」或 D 盘根目录），或把整个工具箱文件夹复制到 C 盘普通目录（例如 C:\\MM3Tools）后重新运行。",
-        "restore": "复原",
-        "restore_all": "全部复原",
-        "restore_tip": "复原到未安装此功能前的状态；图鉴需要打补丁时保存的备份",
-        "restore_title": "复原确认",
-        "restore_confirm": "将生成一份已复原「%s」的新 ROM，原文件不会被修改。\n继续吗？",
-        "restore_all_confirm": "将生成一份「全部复原」的新 ROM（回到打补丁前的原始状态），原文件不会被修改。\n继续吗？",
-        "status_restoring": "复原中…",
-        "log_restore_out": "复原输出：%s（%d 字节）",
-        "log_restore_done": "复原完成。请用模拟器打开新 ROM，并读取游戏内存档（不要用旧即时存档）。",
-        "log_restore_note": "  | %s",
-        "restore_failed": "复原失败",
-        "menu_help": "帮助",
-        "about": "关于",
-        "about_title": "关于本工具箱",
-        "close": "关闭",
+        "guide_2r_catalog": [
+            ("匿名大佬",
+             "初版 图鉴与 2R 调查补丁本体（双屏图鉴、2R 式对话框调查）；版权归原作者"),
+            ("叶洛洛及其同好群友",
+             "图鉴显示修复：OAM 副屏快照、悬赏页恢复正常、字块基址与文本 VRAM 修正"),
+            ("夜歌（Esmge）",
+             "图鉴数据布局完全重构版与按需加载：常驻空间回收 101,664 字节、"
+             "87 个正文页两槽缓存、退出即释放、单页读取失败可重试、"
+             "模型预览堆连续块预检（空间不足时保留条目资料）"),
+        ],
+        "8dir_axis_collision": [
+            ("本仓库作者", "八方向移动与逐轴碰撞"),
+        ],
+        "low_encounter": [
+            ("本仓库作者", "低遇敌率曲线（高遇敌区域减半）"),
+        ],
+        "cross_vehicle_equip": [
+            ("本仓库作者", "跨车装备 / 共享货架"),
+        ],
+        "vehicle_drop_shelf": [
+            ("本仓库作者", "战车掉落选货架的位置选择逻辑"),
+            ("夜歌（Esmge）", "重写优化为「指哪放哪」：格位校验 + 单格初始化"),
+        ],
+        "compatify": [
+            ("叶洛洛及其同好群友",
+             "底本兼容：第三方 mod 保留 + 指纹白名单注册，资源校验降为结构等价"),
+        ],
     },
     "en": {
         "title": "Metal Max 3 Optimizer Toolbox v1.5.1",
@@ -76,7 +50,7 @@ STRINGS = {
         "rom_frame": "1. Choose ROM",
         "browse": "Browse…",
         "feat_frame": "2. Select features",
-        "guide_note": "Note: the bestiary and the 2R investigation box come from one third-party package and are installed together (Chinese base ROM only).",
+        "guide_note": "Note: the bestiary and the 2R box come from one third-party package, now split in two: the bestiary reserves 176 KB of main RAM, the 2R box only 652 bytes. Tick either one.",
         "out_frame": "3. Output",
         "save_as": "Save as…",
         "run": "Run",
@@ -95,7 +69,7 @@ STRINGS = {
         "confirm": "Confirm",
         "err_title": "Failed",
         "guide_incompat": "Unsupported base ROM",
-        "guide_incompat_body": "The bestiary patch does not support this ROM:\n%s\n\nPlease use " + "%s" + ", or untick “Bestiary + 2R investigation box” and install the other features only.",
+        "guide_incompat_body": "The bestiary patch does not support this ROM:\n%s\n\nPlease use " + "%s" + ", or untick “Dual-screen bestiary” and install the other features only.",
         "base_hint": "a Chinese-patched base ROM (the 66,103,592-byte link-fix build, or the 64MiB 泛游系 dump)",
         "log_input": "Input: %s (%d bytes)",
         "log_installed": "Bestiary patch installed (%d bytes)",
@@ -105,7 +79,136 @@ STRINGS = {
         "log_output": "Output: %s (%d bytes)",
         "log_done": "Done. Open the new ROM in an emulator and load the in-game save (do not use an old savestate).",
         "log_guide_fail": "Bestiary patch failed: %s",
-        "log_guide_hint": "Please use " + "%s" + ", or untick “Bestiary + 2R investigation box”.",
+        "log_guide_hint": "Please use " + "%s" + ", or untick “Dual-screen bestiary”.",
+        "log_error": "Error: %s",
+        "out_denied": "Cannot write the output file:\n%s\n\nPossible causes: the location is not writable, the disk is full, or the toolbox was extracted into a Low-integrity folder (Windows blocks Low-integrity processes from writing to normal folders).\n\nWhat to do: choose a writable location (for example the Desktop or the root of drive D), or copy the whole toolbox folder to a normal folder on drive C (for example C:\\MM3Tools) and run it again.",
+        "out_dir_denied": "The output folder is not writable:\n%s\n\nChoose a writable location (for example the Desktop or the root of drive D), or copy the whole toolbox folder to a normal folder on drive C (for example C:\\MM3Tools) and run it again.",
+        "restore": "Restore",
+        "restore_all": "Restore all",
+        "restore_tip": "Restore to the state before this feature was installed; the bestiary needs the backup saved when patching",
+        "restore_title": "Restore",
+        "restore_confirm": "A new ROM with \"%s\" restored will be created. The original file is not modified.\nContinue?",
+        "restore_all_confirm": "A fully restored ROM (back to the original unpatched state) will be created. The original file is not modified.\nContinue?",
+        "status_restoring": "Restoring…",
+        "log_restore_out": "Restored output: %s (%d bytes)",
+        "log_restore_done": "Restore complete. Open the new ROM in an emulator and load the in-game save (do not use an old savestate).",
+        "log_restore_note": "  | %s",
+        "restore_failed": "Restore failed",
+        "menu_help": "Help",
+        "about": "About",
+        "about_title": "About this toolbox",
+        "detail": "Details",
+        "detail_title": "Feature details",
+        "detail_credits": "Credits",
+        "about_dep": "NDS container I/O and LZ codec dependency, included verbatim under vendor/mm3_guide/vendor/ndspy/ as declared.",
+        "about_no_dev": "(no specific credit)",
+        "close": "Close",
+        "detail": "Details",
+        "detail_title": "Feature details",
+        "detail_credits": "Credits",
+        "about_no_dev": "(no specific credit)",
+        "about_dep": "NDS container I/O and LZ codec dependency, included verbatim under vendor/mm3_guide/vendor/ndspy/ as declared.",
+    },
+}
+
+# 贡献者（关于对话框里按语言显示）
+STRINGS = {
+    "zh": {
+        "title": "重装机兵3 优化工具箱 v1.5.1",
+        "lang": "语言",
+        "rom_frame": "1. 选择 ROM",
+        "browse": "浏览…",
+        "feat_frame": "2. 勾选要安装的功能",
+        "guide_note": "注：图鉴与 2R 调查框来自同一个第三方补丁包，现已拆成两项：图鉴占 176KB 主 RAM，2R 调查框只占 652 字节。可只勾选其中一项。",
+        "out_frame": "3. 输出",
+        "save_as": "另存为…",
+        "run": "开始执行",
+        "log_frame": "日志",
+        "status_idle": "请选择 ROM",
+        "status_running": "执行中…",
+        "status_done": "完成",
+        "status_failed": "失败",
+        "status_guide_fail": "失败：底本不兼容",
+        "warn": "提示",
+        "need_rom": "请选择一个存在的 ROM 文件",
+        "need_out": "请选择输出文件",
+        "same_path": "输出不能和输入相同",
+        "need_feature": "至少勾选一个功能",
+        "overwrite_q": "输出文件已存在，覆盖吗？\n%s",
+        "confirm": "确认",
+        "err_title": "执行失败",
+        "guide_incompat": "底本不兼容",
+        "guide_incompat_body": "图鉴补丁不支持这份 ROM：\n%s\n\n请改用 " + "%s" + "，或取消勾选「双屏图鉴」只安装其它功能。",
+        "base_hint": "汉化版底本（66,103,592 字节的联机修复版，或 64MiB 的泛游系原版）",
+        "log_input": "输入：%s（%d 字节）",
+        "log_installed": "图鉴与调查补丁已安装（%d 字节）",
+        "log_image": "ARM9 镜像：%d 字节",
+        "log_applied": "已应用：%s（%d 字节）",
+        "log_bundle": "已安装：%s（第三方补丁包）",
+        "log_output": "输出：%s（%d 字节）",
+        "log_done": "完成。请用模拟器打开新 ROM，并读取游戏内存档（不要用旧即时存档）。",
+        "log_guide_fail": "图鉴与调查补丁安装失败：%s",
+        "log_guide_hint": "请改用 " + "%s" + "，或取消勾选「双屏图鉴」。",
+        "log_error": "错误：%s",
+        "out_denied": "无法写入输出文件：\n%s\n\n可能原因：该位置不可写、磁盘已满，或整个工具箱是从「低完整性」目录解压出来的（Windows 会拦截低完整性进程写普通目录）。\n\n处理办法：换一个可写位置（例如「桌面」或 D 盘根目录）再试；或把整个工具箱文件夹复制到 C 盘普通目录（例如 C:\\MM3Tools）后重新运行。",
+        "out_dir_denied": "输出目录不可写：\n%s\n\n请换一个可写位置（例如「桌面」或 D 盘根目录），或把整个工具箱文件夹复制到 C 盘普通目录（例如 C:\\MM3Tools）后重新运行。",
+        "restore": "复原",
+        "restore_all": "全部复原",
+        "restore_tip": "复原到未安装此功能前的状态；图鉴需要打补丁时保存的备份",
+        "restore_title": "复原确认",
+        "restore_confirm": "将生成一份已复原「%s」的新 ROM，原文件不会被修改。\n继续吗？",
+        "restore_all_confirm": "将生成一份「全部复原」的新 ROM（回到打补丁前的原始状态），原文件不会被修改。\n继续吗？",
+        "status_restoring": "复原中…",
+        "log_restore_out": "复原输出：%s（%d 字节）",
+        "log_restore_done": "复原完成。请用模拟器打开新 ROM，并读取游戏内存档（不要用旧即时存档）。",
+        "log_restore_note": "  | %s",
+        "restore_failed": "复原失败",
+        "menu_help": "帮助",
+        "about": "关于",
+        "about_title": "关于本工具箱",
+        "close": "关闭",
+        "detail": "说明",
+        "detail_title": "功能说明",
+        "detail_credits": "开发者 / Credits",
+        "about_no_dev": "（本功能无单独署名）",
+        "about_dep": "NDS 容器读写与 LZ 编解码依赖，按依赖声明原样收录于 vendor/mm3_guide/vendor/ndspy/。",
+    },
+    "en": {
+        "title": "Metal Max 3 Optimizer Toolbox v1.5.1",
+        "lang": "Language",
+        "rom_frame": "1. Choose ROM",
+        "browse": "Browse…",
+        "feat_frame": "2. Select features",
+        "guide_note": "Note: the bestiary and the 2R box come from one third-party package, now split in two: the bestiary reserves 176 KB of main RAM, the 2R box only 652 bytes. Tick either one.",
+        "out_frame": "3. Output",
+        "save_as": "Save as…",
+        "run": "Run",
+        "log_frame": "Log",
+        "status_idle": "Choose a ROM",
+        "status_running": "Working…",
+        "status_done": "Done",
+        "status_failed": "Failed",
+        "status_guide_fail": "Failed: unsupported base ROM",
+        "warn": "Notice",
+        "need_rom": "Please choose an existing ROM file",
+        "need_out": "Please choose an output file",
+        "same_path": "Output must differ from input",
+        "need_feature": "Select at least one feature",
+        "overwrite_q": "Output already exists, overwrite?\n%s",
+        "confirm": "Confirm",
+        "err_title": "Failed",
+        "guide_incompat": "Unsupported base ROM",
+        "guide_incompat_body": "The bestiary patch does not support this ROM:\n%s\n\nPlease use " + "%s" + ", or untick “Dual-screen bestiary” and install the other features only.",
+        "base_hint": "a Chinese-patched base ROM (the 66,103,592-byte link-fix build, or the 64MiB 泛游系 dump)",
+        "log_input": "Input: %s (%d bytes)",
+        "log_installed": "Bestiary patch installed (%d bytes)",
+        "log_image": "ARM9 image: %d bytes",
+        "log_applied": "Applied: %s (%d bytes)",
+        "log_bundle": "Installed: %s (third-party package)",
+        "log_output": "Output: %s (%d bytes)",
+        "log_done": "Done. Open the new ROM in an emulator and load the in-game save (do not use an old savestate).",
+        "log_guide_fail": "Bestiary patch failed: %s",
+        "log_guide_hint": "Please use " + "%s" + ", or untick “Dual-screen bestiary”.",
         "log_error": "Error: %s",
         "out_denied": "Cannot write the output file:\n%s\n\nPossible causes: the location is not writable, the disk is full, or the toolbox was extracted into a Low-integrity folder (Windows blocks Low-integrity processes from writing to normal folders).\n\nWhat to do: choose a writable location (for example the Desktop or the root of drive D), or copy the whole toolbox folder to a normal folder on drive C (for example C:\\MM3Tools) and run it again.",
         "out_dir_denied": "The output folder is not writable:\n%s\n\nChoose a writable location (for example the Desktop or the root of drive D), or copy the whole toolbox folder to a normal folder on drive C (for example C:\\MM3Tools) and run it again.",
@@ -127,7 +230,87 @@ STRINGS = {
     },
 }
 
-# 贡献者（关于对话框里按语言显示）
+SEP_LINE = chr(0x2500) * 20
+SEP1 = SEP_LINE + "  各功能开发者 / Feature credits  " + SEP_LINE
+SEP2 = SEP_LINE + "  其他贡献 / Other credits  " + SEP_LINE
+
+FEATURE_ORDER = [
+    "guide_2r_catalog",
+    "8dir_axis_collision",
+    "low_encounter",
+    "cross_vehicle_equip",
+    "vehicle_drop_shelf",
+    "compatify",
+]
+
+# 每个功能的开发者署名：{feature_id: [(开发者, 具体贡献), ...]}
+FEATURE_CREDITS = {
+    "zh": {
+        "guide_2r_catalog": [
+            ("匿名大佬",
+             "初版 图鉴与 2R 调查补丁本体（双屏图鉴、2R 式对话框调查）；版权归原作者"),
+            ("叶洛洛及其同好群友",
+             "图鉴显示修复：OAM 副屏快照、悬赏页恢复正常、字块基址与文本 VRAM 修正"),
+            ("夜歌（Esmge）",
+             "图鉴数据布局完全重构版与按需加载：常驻空间回收 101,664 字节、"
+             "87 个正文页两槽缓存、退出即释放、单页读取失败可重试、"
+             "模型预览堆连续块预检（空间不足时保留条目资料）"),
+        ],
+        "8dir_axis_collision": [
+            ("本仓库作者", "八方向移动与逐轴碰撞"),
+        ],
+        "low_encounter": [
+            ("本仓库作者", "低遇敌率曲线（高遇敌区域减半）"),
+        ],
+        "cross_vehicle_equip": [
+            ("本仓库作者", "跨车装备 / 共享货架"),
+        ],
+        "vehicle_drop_shelf": [
+            ("本仓库作者", "战车掉落选货架的位置选择逻辑"),
+            ("夜歌（Esmge）", "重写优化为「指哪放哪」：格位校验 + 单格初始化"),
+        ],
+        "compatify": [
+            ("叶洛洛及其同好群友",
+             "底本兼容：第三方 mod 保留 + 指纹白名单注册，资源校验降为结构等价"),
+        ],
+    },
+    "en": {
+        "guide_2r_catalog": [
+            ("Anonymous developer",
+             "the bestiary + 2R investigation patch itself; copyright belongs to "
+             "the original author"),
+            ("叶洛洛 and friends",
+             "bestiary display fixes: sub-screen OAM snapshot, bounty page "
+             "restoration, tile-base and text VRAM corrections"),
+            ("夜歌 (Esmge)",
+             "full bestiary data-layout refactor with on-demand loading: 101,664 "
+             "bytes of resident memory reclaimed, 87 text pages in a two-slot "
+             "cache, released on exit, single-page retry, and a model-preview "
+             "free-block pre-scan"),
+        ],
+        "8dir_axis_collision": [
+            ("Repository author",
+             "8-way movement and per-axis collision, with follower animation fix "
+             "and post-teleport walking freeze fix"),
+        ],
+        "low_encounter": [
+            ("Repository author", "lower encounter curve (halved in high-rate areas)"),
+        ],
+        "cross_vehicle_equip": [
+            ("Repository author", "cross-vehicle equipment / shared shelf"),
+        ],
+        "vehicle_drop_shelf": [
+            ("Repository author", "slot selection for vehicle drops"),
+            ("夜歌 (Esmge)", "rewritten to place items exactly in the selected slot"),
+        ],
+        "compatify": [
+            ("叶洛洛 and friends",
+             "base-ROM adaptation: keeps third-party mods, registers fingerprint "
+             "allow-list, relaxes resource checks to structural equivalence"),
+        ],
+    },
+}
+
 CONTRIBUTORS = {
     "zh": [
         ("本仓库作者",
@@ -136,11 +319,11 @@ CONTRIBUTORS = {
          "ROM 解码与重打包（反向 LZ77 压缩、ARM9 区重打包）、"
          "工具箱本体与图形界面。"),
         ("匿名大佬",
-         "图鉴 + 2R 调查框补丁本体（双屏图鉴、二代式对话框调查）。"
+         "图鉴与调查补丁本体（双屏图鉴 resident815.bin、2R 调查框 help_itcm.bin）。"
          "版权归原作者，本工具箱按原样收录于 vendor/mm3_guide/，不主张任何权利。"),
         ("叶洛洛及其同好群友",
          "图鉴显示修复（OAM 副屏快照、悬赏页恢复正常、字块基址与文本 VRAM 修正）、"
-         "一键兼容、底本兼容（第三方 mod 保留 + 指纹白名单注册）、复原（backup/restore）模块。"),
+         "底本兼容（第三方 mod 保留 + 指纹白名单注册，已合并进图鉴）、复原（backup/restore）模块。"),
         ("夜歌（Esmge）",
          "掉落选货架重写为「指哪放哪」（格位校验 + 单格初始化）、"
          "图鉴模型预览内存检查（堆连续块预检，空间不足时保留条目资料）。"),
@@ -232,8 +415,6 @@ class App(tk.Tk):
             self.body.destroy()
         self._desc_labels = []
 
-        self._build_menubar()
-
         # 用 grid + 行权重：多余高度按 10:2 分给功能列表和日志。
         # 功能列表在前，权重高，窗口拉大后 6 个功能能一屏放下；日志保底 6 行。
         self.body = ttk.Frame(self)
@@ -293,19 +474,13 @@ class App(tk.Tk):
 
         self.after(50, self._sync_feature_wrap)
 
-    def _build_menubar(self):
-        menubar = tk.Menu(self)
-        helpmenu = tk.Menu(menubar, tearoff=0)
-        helpmenu.add_command(label=self.t("about"), command=self._about)
-        menubar.add_cascade(label=self.t("menu_help"), menu=helpmenu)
-        self.configure(menu=menubar)
 
     def _build_feature_list(self, parent):
-        """功能列表：可滚动；说明单独一行，宽度跟随窗口，不会被截断。"""
+        """功能列表：勾选框 | 功能名 | 说明 | 复原，可滚动。"""
         outer = ttk.Frame(parent)
         outer.pack(fill="both", expand=True, padx=6, pady=(6, 2))
 
-        canvas = tk.Canvas(outer, borderwidth=0, highlightthickness=0, height=140)
+        canvas = tk.Canvas(outer, borderwidth=0, highlightthickness=0, height=150)
         sb = ttk.Scrollbar(outer, orient="vertical", command=canvas.yview)
         inner = ttk.Frame(canvas)
         window = canvas.create_window((0, 0), window=inner, anchor="nw")
@@ -318,13 +493,9 @@ class App(tk.Tk):
 
         def on_canvas(event):
             canvas.itemconfigure(window, width=event.width)
-            self._sync_feature_wrap()
 
         inner.bind("<Configure>", on_inner)
         canvas.bind("<Configure>", on_canvas)
-        # 窗口本身改变大小时也要重算折行：canvas 的 <Configure> 早于最终布局，
-        # 只靠它会让 wraplength 停在旧值。
-        self.bind("<Configure>", self._on_window_resize, add="+")
 
         def on_wheel(event):
             if canvas.bbox("all") is None:
@@ -344,32 +515,19 @@ class App(tk.Tk):
 
         for f in self.features:
             row = ttk.Frame(inner)
-            row.pack(fill="x", padx=4, pady=(3, 4))
+            row.pack(fill="x", padx=4, pady=2)
 
-            head = ttk.Frame(row)
-            head.pack(fill="x")
-            ttk.Checkbutton(head, text=self.feature_label(f),
+            ttk.Checkbutton(row, text=self.feature_label(f),
                             variable=self.feature_vars[f["id"]]).pack(side="left")
-            ttk.Button(head, text=self.t("restore"), width=7,
+
+            ttk.Button(row, text=self.t("restore"), width=7,
                        command=lambda fid=f["id"]: self._start_restore(fid)).pack(
-                side="right", padx=(8, 4))
+                side="right", padx=(6, 4))
+            ttk.Button(row, text=self.t("detail"), width=7,
+                       command=lambda feat=f: self._feature_detail(feat)).pack(
+                side="right", padx=(6, 0))
 
-            desc = self.feature_desc(f)
-            if desc:
-                lbl = ttk.Label(row, text=desc, foreground="#666", justify="left",
-                                wraplength=760)
-                lbl.pack(anchor="w", padx=(24, 4), pady=(1, 0))
-                self._desc_labels.append(lbl)
-
-        note = ttk.Label(inner, text=self.t("guide_note"), foreground="#888",
-                         justify="left", wraplength=760)
-        note.pack(anchor="w", padx=(4, 4), pady=(4, 0))
-        self._desc_labels.append(note)
-
-        tip = ttk.Label(inner, text=self.t("restore_tip"), foreground="#888",
-                        justify="left", wraplength=760)
-        tip.pack(anchor="w", padx=(4, 4), pady=(2, 8))
-        self._desc_labels.append(tip)
+        self._desc_labels = []
 
     def _on_window_resize(self, event=None):
         """窗口尺寸变化后重算折行（拖动结束时 layout 才稳定，延迟一点再算）。"""
@@ -404,11 +562,54 @@ class App(tk.Tk):
         if changed and self._feat_canvas is not None:
             self._feat_canvas.configure(scrollregion=self._feat_canvas.bbox("all"))
 
+    def _feature_detail(self, feat):
+        """点击「说明」按钮：弹窗显示该功能的详细说明与开发者。"""
+        win = tk.Toplevel(self)
+        win.title(self.t("detail_title"))
+        win.transient(self)
+        win.geometry("620x420")
+        win.minsize(480, 320)
+
+        frame = ttk.Frame(win, padding=14)
+        frame.pack(fill="both", expand=True)
+
+        text = tk.Text(frame, wrap="word", height=16)
+        sb = ttk.Scrollbar(frame, command=text.yview)
+        text.configure(yscrollcommand=sb.set)
+        text.pack(side="left", fill="both", expand=True)
+        sb.pack(side="right", fill="y")
+
+        text.tag_configure("h", font=("", 12, "bold"), spacing3=8)
+        text.tag_configure("sub", font=("", 10, "bold"), spacing1=10, spacing3=4)
+        text.tag_configure("body", foreground="#333", lmargin1=12, lmargin2=12,
+                           spacing3=4)
+        text.tag_configure("muted", foreground="#777")
+
+        text.insert("end", self.feature_label(feat) + chr(10), "h")
+
+        desc = self.feature_desc(feat)
+        if desc:
+            text.insert("end", desc + chr(10), "body")
+
+        devs = FEATURE_CREDITS[self.lang].get(feat["id"], [])
+        if devs:
+            text.insert("end", chr(10) + self.t("detail_credits") + chr(10), "sub")
+            for dev, what in devs:
+                text.insert("end", dev + " \u2014 " + what + chr(10), "body")
+        else:
+            text.insert("end", chr(10) + self.t("about_no_dev") + chr(10), "muted")
+
+        text.configure(state="disabled")
+
+        ttk.Button(win, text=self.t("close"), command=win.destroy).pack(pady=(0, 12))
+        win.bind("<Escape>", lambda _e: win.destroy())
+        win.focus_set()
+
     def _about(self):
         win = tk.Toplevel(self)
         win.title(self.t("about_title"))
         win.transient(self)
-        win.geometry("640x520")
+        win.geometry("700x600")
         win.minsize(520, 400)
 
         frame = ttk.Frame(win, padding=12)
@@ -425,13 +626,27 @@ class App(tk.Tk):
         text.tag_configure("body", foreground="#444", lmargin1=14, lmargin2=14,
                            spacing3=4)
         text.tag_configure("muted", foreground="#777")
+        text.tag_configure("feat", foreground="#0a6", font=("", 10, "bold"),
+                           spacing1=10)
 
         text.insert("end", ABOUT_INTRO[self.lang], "muted")
-        head = "────────────────  贡献者 / Contributors  ────────────────\n"
-        text.insert("end", "\n" + head, "h1")
-        for name, body in CONTRIBUTORS[self.lang]:
-            text.insert("end", name + "\n", "name")
-            text.insert("end", body + "\n", "body")
+
+        # 按功能列出开发者
+        text.insert("end", chr(10) + SEP1 + chr(10), "h1")
+        for fid in FEATURE_ORDER:
+            feat = next((f for f in self.features if f["id"] == fid), None)
+            if feat is None:
+                continue
+            text.insert("end", self.feature_label(feat) + chr(10), "feat")
+            devs = FEATURE_CREDITS[self.lang].get(fid, [])
+            if not devs:
+                text.insert("end", self.t("about_no_dev") + chr(10), "body")
+                continue
+            for dev, what in devs:
+                text.insert("end", dev + " \u2014 " + what + chr(10), "body")
+
+        # 末尾补依赖声明（原「其他贡献」段已并入上方功能署名）
+        text.insert("end", chr(10) + self.t("about_dep") + chr(10), "muted")
 
         text.configure(state="disabled")
 
@@ -548,6 +763,8 @@ class App(tk.Tk):
             self._log(self.t("log_input") % (rom, len(base)))
 
             if patch_mod.bundles_of(self.features, selected):
+                # 「一键兼容」是独立的勾选项（重构版行为）：
+                # 勾了就走底本兼容流程，没勾就直接按原底本装图鉴。
                 try:
                     base = guide_mod.install(base, self._log,
                                              compat=("compatify" in selected))
@@ -583,7 +800,8 @@ class App(tk.Tk):
                 self.after(0, lambda m=msg: messagebox.showerror(self.t("err_title"), m))
                 return
             restore_mod.save_backup(rom, source_bytes, out, selected,
-                                    "compatify" in selected, out_bytes, self._log)
+                                    bool(patch_mod.bundles_of(self.features, selected)),
+                                    out_bytes, self._log)
             self._log(self.t("log_output") % (out, len(out_bytes)))
             self._log(self.t("log_done"))
             self.status.set(self.t("status_done"))

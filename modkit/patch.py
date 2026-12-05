@@ -57,25 +57,8 @@ def old_variants(run):
 
 def _apply_runs(image, feature):
     base = feature.get("base", 0x02000000)
-    runs = feature["runs"]
-
-    # 「已经打过」的判定：把本功能所有 run 依次写完的最终形态算出来，
-    # 若每一处都已经是最终形态，就整段跳过 —— 这样即使某个 run 的字节
-    # 被相邻 run 覆盖（例如先还原指令、再在同一处下钩），重复应用也不会误报。
-    final = bytearray(image)
-    for run in runs:
-        off = run["offset"] - base
-        new = bytes.fromhex(run["new"])
-        final[off:off + len(new)] = new
-    if all(bytes(image[run["offset"] - base:
-                          run["offset"] - base + len(bytes.fromhex(run["new"]))])
-           == bytes(final[run["offset"] - base:
-                           run["offset"] - base + len(bytes.fromhex(run["new"]))])
-           for run in runs):
-        return 0
-
     changed = 0
-    for run in runs:
+    for run in feature["runs"]:
         off = run["offset"] - base
         olds = old_variants(run)
         old = olds[0]
@@ -114,11 +97,14 @@ def install_pipeline(rom_bytes, features, selected, log=print, compat=False):
     from . import rom as rom_mod
 
     base = bytearray(rom_bytes)
-    if bundles_of(features, selected):
-        base = guide_mod.install(base, log, compat=compat)
+    has_guide = "guide" in bundles_of(features, selected)
+    if has_guide:
+        base = guide_mod.prepare(base, log, compat=compat)
     image = rom_mod.decode_image(base)
     image, done = apply_features(image, features, selected)
     out, _info = rom_mod.rebuild_rom(base, image)
+    if has_guide:
+        out = guide_mod.finish(out, log)
     return out, done
 
 

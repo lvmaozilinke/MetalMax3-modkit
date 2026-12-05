@@ -1,7 +1,7 @@
 {
   "id": "vehicle_drop_shelf",
-  "label": "战车相关掉落物选择货架位置",
-  "label_en": "Vehicle drop: choose shelf slot",
+  "label": "战车相关掉落物选择货架位置（选择货架装载）",
+  "label_en": "Vehicle drop shelf slot (choose where to load)",
   "description": "战车相关掉落进入货仓时，L/R 可切换战车与页面。按 A 放入选中的空位，满仓时替换选中的格子。普通掉落照常进道具袋。",
   "description_en": "When a vehicle drop opens cargo, use L/R to switch vehicles or pages. Press A to place the drop in a free slot or replace the selected item. Regular drops go to the item bag.",
   "requires": [],

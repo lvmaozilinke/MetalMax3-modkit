@@ -1,12 +1,12 @@
 {
-  "id": "compatify",
-  "label": "一键兼容（含底本兼容：把不兼容的本体转成可兼容的）",
-  "description": "把不兼容的底本转成可兼容：归一容量/卡带ID/头部CRC；被第三方 mod 改过的底本保留你的改动，只登记指纹；资源校验降为结构等价。改数值、换字体、异版汉化、重复装图鉴都能过。",
-  "requires": [],
-  "kind": "option",
-  "order": 10,
-  "runs": [],
-  "label_en": "One-click compatibility (incl. base adaptation)",
-  "description_en": "Make an unsupported base compatible: normalize the container, keep third-party mods and register their fingerprint, and relax resource checks to structural equivalence. Numbers/fonts/other translations/re-installs all pass.",
-  "notes": "主要配合「图鉴 + 2R 调查框」使用；遇到「底本不兼容」弹窗时勾选本项即可。底本兼容只扩展指纹白名单，不改你 ROM 里的 BGM / 数值等第三方改动。"
+ "id": "compatify",
+ "label": "一键兼容（配合图鉴）",
+ "description": "升级旧版图鉴或使用地图 BGM 等改版时，与图鉴一起勾选。保留兼容的 BGM 等改动；如引擎或图鉴资料布局不能安全迁移，会报错停止。单独勾选不安装图鉴。",
+ "requires": [],
+ "kind": "option",
+ "order": 10,
+ "runs": [],
+ "label_en": "One-click compatibility (for bestiary)",
+ "description_en": "Select with the bestiary for an older installation or a modified base such as Map BGM. Preserves compatible changes and stops on unsafe engine or catalog layouts. Does not install the bestiary by itself.",
+ "notes": "更新已有图鉴请输出到新 ROM，用对应的游戏内存档续玩，不要跨版本加载即时存档。"
 }
