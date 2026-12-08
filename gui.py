@@ -16,7 +16,7 @@ from modkit import rom as rom_mod
 
 STRINGS = {
     "zh": {
-        "title": "重装机兵3 优化工具箱 v1.5.3",
+        "title": "重装机兵3 优化工具箱 v1.5.4",
         "lang": "语言",
         "rom_frame": "1. 选择 ROM",
         "browse": "浏览…",
@@ -76,7 +76,7 @@ STRINGS = {
         "about_dep": "NDS 容器读写与 LZ 编解码依赖，按依赖声明原样收录于 vendor/mm3_guide/vendor/ndspy/。",
     },
     "en": {
-        "title": "Metal Max 3 Optimizer Toolbox v1.5.3",
+        "title": "Metal Max 3 Optimizer Toolbox v1.5.4",
         "lang": "Language",
         "rom_frame": "1. Choose ROM",
         "browse": "Browse…",
@@ -265,11 +265,11 @@ CONTRIBUTORS = {
 }
 
 ABOUT_INTRO = {
-    "zh": "重装机兵3 优化工具箱 v1.5.3\n"
+    "zh": "重装机兵3 优化工具箱 v1.5.4\n"
           "Metal Max 3 (Chinese patch) ROM optimizer\n\n"
           "本工具代码：MIT。本包不附带任何 ROM，请自备合法副本。\n"
           "请配合游戏内存档测试，不要用旧即时存档。\n",
-    "en": "Metal Max 3 Optimizer Toolbox v1.5.3\n"
+    "en": "Metal Max 3 Optimizer Toolbox v1.5.4\n"
           "Metal Max 3 (Chinese patch) ROM optimizer\n\n"
           "Toolbox code: MIT. No ROM is bundled; bring your own legal copy.\n"
           "Test with the in-game save, not an old savestate.\n",
