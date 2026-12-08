@@ -2,16 +2,27 @@
 import struct
 from .guide_layout import U, W
 
+def write_arm9(dest, rom, code, allow_growth=False):
+    arm9=bytes(code.save(compress=True))
+    arm9_pos=U(dest,0x20)
+    new_arm9=arm9+bytes(rom.arm9PostData)
+    if len(arm9) > len(rom.arm9):
+        # An upgraded ROM may still have space before its next indexed section.
+        fat, fat_size = U(dest,0x48), U(dest,0x4c)
+        starts = [U(dest,at) for at in (0x30,0x40,0x48,0x50,0x58,0x68,0x80,0x160)]
+        starts.extend(U(dest,at) for at in range(fat,fat+fat_size,8))
+        limit = min(at for at in (*starts,len(dest)) if at > arm9_pos)
+        if not allow_growth or arm9_pos+len(new_arm9) > limit:
+            raise ValueError("重打包的 ARM9 超出原有空间，未输出 ROM。")
+    dest[arm9_pos:arm9_pos+len(new_arm9)]=new_arm9
+    W(dest,0x2c,len(arm9))
+
+
 def pack_rom(source, rom, code, itcm, res, named_payloads, fid, ndspy, crc16):
     from ndspy.fnt import Folder
     from ndspy import fnt
-    arm9=bytes(code.save(compress=True))
-    assert len(arm9)+len(rom.arm9PostData)<=len(rom.arm9)+len(rom.arm9PostData)
     dest=bytearray(source)
-    arm9_pos=U(source,0x20)
-    new_arm9=arm9+bytes(rom.arm9PostData)
-    dest[arm9_pos:arm9_pos+len(new_arm9)]=new_arm9
-    W(dest,0x2c,len(arm9))
+    write_arm9(dest, rom, code)
     old_fat=U(source,0x48); old_len=U(source,0x4c)
     assert old_len==fid*8
     rom.filenames.folders.append(('MM3Guide',Folder(files=[name for name,_ in named_payloads],firstID=fid)))

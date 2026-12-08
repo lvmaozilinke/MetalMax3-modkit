@@ -94,6 +94,7 @@ def install_pipeline(rom_bytes, features, selected, log=print, compat=False):
     字节结果一致。selected 里可以包含 bundle（图鉴）和 option（一键兼容）。
     """
     from . import guide as guide_mod
+    from . import guide_r7
     from . import rom as rom_mod
 
     base = bytearray(rom_bytes)
@@ -102,7 +103,12 @@ def install_pipeline(rom_bytes, features, selected, log=print, compat=False):
         base = guide_mod.prepare(base, log, compat=compat)
     image = rom_mod.decode_image(base)
     image, done = apply_features(image, features, selected)
-    out, _info = rom_mod.rebuild_rom(base, image)
+    try:
+        out = guide_r7.rebuild_if_installed(base, image)
+    except (ValueError, IndexError, KeyError, OSError) as exc:
+        raise guide_mod.GuideIncompatible(str(exc)) from exc
+    if out is None:
+        out, _info = rom_mod.rebuild_rom(base, image)
     if has_guide:
         out = guide_mod.finish(out, log)
     return out, done

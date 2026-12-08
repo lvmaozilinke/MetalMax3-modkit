@@ -18,6 +18,7 @@ import subprocess
 import sys
 import tempfile
 
+from . import guide_r7
 from . import rom as rom_mod
 
 VENDOR_DIR = os.path.join(
@@ -65,8 +66,12 @@ def prepare(rom_bytes, log=print, compat=False):
 
     from .guide_lazy import install as lazy
     try:
+        r7 = guide_r7.prepare(rom_bytes, install_fresh=True)
+        if r7 is not None:
+            log("  | 图鉴 R7：已安装或验证非驻留图鉴，无需旧版安装器")
+            return r7
         if lazy.installed(rom_bytes):
-            log("  | 已安装且校验通过：按需图鉴，无需重装")
+            log("  | 已识别并校验已安装的按需图鉴")
             return bytes(rom_bytes)
     except (ValueError, IndexError, KeyError, OSError, struct.error) as exc:
         raise GuideIncompatible(str(exc)) from exc
@@ -133,6 +138,10 @@ def finish(rom_bytes, log=print):
     """Convert to the release lazy layout after all selected byte patches."""
     from .guide_lazy import install as lazy
     try:
+        r7 = guide_r7.prepare(rom_bytes, install_fresh=False)
+        if r7 is not None:
+            log("  | 图鉴 R7：打包后完整性校验通过")
+            return r7
         data, reclaimed = lazy.build(rom_bytes)
     except (AssertionError, ValueError, IndexError, KeyError, OSError, struct.error) as exc:
         reason = str(exc) or "引擎、资源或封装布局与已验证版本不一致"

@@ -1,12 +1,12 @@
 {
   "id": "guide_2r_catalog",
   "label": "按需图鉴 + 2R 调查框（夜歌图鉴重构版）",
-  "description": "同时安装双屏图鉴和 2R 调查框。帮助首页不读取图鉴正文，进入子页才按需读取；退出时释放。模型内存不足时仍可查看条目资料。原调查操作不变。",
+  "description": "帮助正文按需读取，不跨页缓存。普通预览保留地图；城镇或室内预览内存不足时，暂时卸载受支持的地图并重试一次，退出恢复原场景。野外或海上保留地图，模型放不下时仍可查资料。2R 调查操作不变。 已验证的 NEX 与原支持底包使用非驻留 R7；其它底本及已装旧版继续沿用原兼容流程。",
   "requires": [],
   "kind": "bundle",
   "bundle": "guide",
   "order": 30,
   "runs": [],
   "label_en": "On-demand bestiary + 2R box (bestiary refactored by 夜歌)",
-  "description_en": "Installs both features. Help opens without loading bestiary data; subpages load it on demand and release it when leaving Help. Entry details remain visible if a model cannot fit in memory. Investigation controls are unchanged."
+  "description_en": "Help text loads on demand without a multi-page cache. Normal previews keep the map. If a preview does not fit, supported town or indoor maps can be temporarily unloaded for one retry and restored on exit. The overworld and sea keep their map; entry details remain visible if a model cannot fit. 2R investigation controls are unchanged. Verified NEX and the previously supported base use non-resident R7; other bases and existing legacy installs keep the previous compatibility path."
 }

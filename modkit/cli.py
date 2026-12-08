@@ -12,6 +12,7 @@ import tempfile
 
 from . import guide as guide_mod
 from . import patch as patch_mod
+from . import restore as restore_mod
 from . import rom as rom_mod
 
 
@@ -39,6 +40,34 @@ def _run_guide(installer_dir, rom_bytes, log):
             return fp.read()
 
 
+def _restore_mode(args, features, log):
+    """复原模式：--restore <id|all>，从 .mm3restore 备份重建。"""
+    data = rom_mod.read_rom(args.rom)
+    log("输入：%s（%d 字节）" % (args.rom, len(data)))
+    if args.restore.strip().lower() in ("all", "*"):
+        targets = [None]
+    else:
+        targets = [s.strip() for s in args.restore.split(",") if s.strip()]
+        known = {f["id"] for f in features}
+        unknown = [t for t in targets if t not in known]
+        if unknown:
+            raise SystemExit("未知功能：%s" % ", ".join(unknown))
+
+    result = data
+    for fid in targets:
+        result, notes = restore_mod.restore(result, args.rom, fid, features, log=log)
+        for note in notes:
+            log("  " + note)
+
+    try:
+        with open(args.out, "wb") as fp:
+            fp.write(result)
+    except OSError as exc:
+        raise SystemExit("无法写入输出文件：%s\n  %s" % (args.out, exc))
+    log("输出：%s（%d 字节）" % (args.out, len(result)))
+    return 0
+
+
 def main(argv=None):
     try:
         sys.stdout.reconfigure(encoding="utf-8")
@@ -52,9 +81,13 @@ def main(argv=None):
     ap.add_argument("--list", action="store_true", help="列出可用功能")
     ap.add_argument("--allow-guide-failure", action="store_true",
                     help="图鉴补丁不兼容时，跳过它继续安装其它功能")
+    ap.add_argument("--restore", default="",
+                    help="复原模式：all 或逗号分隔的功能 id，从 .mm3restore 备份重建")
     args = ap.parse_args(argv)
 
     features = patch_mod.load_features()
+    if args.restore and args.rom and args.out:
+        return _restore_mode(args, features, log=print)
     if args.list or not (args.rom and args.out):
         for f in features:
             print("%-26s %s" % (f["id"], f["label"]))
@@ -64,6 +97,7 @@ def main(argv=None):
         print(msg)
 
     base = rom_mod.read_rom(args.rom)
+    source_bytes = bytes(base)          # 复原备份要用打补丁前的那份
     log("输入：%s（%d 字节）" % (args.rom, len(base)))
 
     selected = [s.strip() for s in args.features.split(",") if s.strip()]
@@ -100,6 +134,8 @@ def main(argv=None):
             "处理办法：换一个可写位置（例如桌面或 D 盘根目录），或把整个工具箱复制到 C 盘普通目录后重跑。"
             % (args.out, exc))
     log("输出：%s（%d 字节）" % (args.out, len(out)))
+    restore_mod.save_backup(args.rom, source_bytes, args.out, selected,
+                            "compatify" in selected, out, log)
     return 0
 
 

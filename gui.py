@@ -16,110 +16,12 @@ from modkit import rom as rom_mod
 
 STRINGS = {
     "zh": {
-        "guide_2r_catalog": [
-            ("匿名大佬",
-             "初版 图鉴与 2R 调查补丁本体（双屏图鉴、2R 式对话框调查）；版权归原作者"),
-            ("叶洛洛及其同好群友",
-             "图鉴显示修复：OAM 副屏快照、悬赏页恢复正常、字块基址与文本 VRAM 修正"),
-            ("夜歌（Esmge）",
-             "图鉴数据布局完全重构版与按需加载：常驻空间回收 101,664 字节、"
-             "87 个正文页两槽缓存、退出即释放、单页读取失败可重试、"
-             "模型预览堆连续块预检（空间不足时保留条目资料）"),
-        ],
-        "8dir_axis_collision": [
-            ("本仓库作者", "八方向移动与逐轴碰撞"),
-        ],
-        "low_encounter": [
-            ("本仓库作者", "低遇敌率曲线（高遇敌区域减半）"),
-        ],
-        "cross_vehicle_equip": [
-            ("本仓库作者", "跨车装备 / 共享货架"),
-        ],
-        "vehicle_drop_shelf": [
-            ("本仓库作者", "战车掉落选货架的位置选择逻辑"),
-            ("夜歌（Esmge）", "重写优化为「指哪放哪」：格位校验 + 单格初始化"),
-        ],
-        "compatify": [
-            ("叶洛洛及其同好群友",
-             "底本兼容：第三方 mod 保留 + 指纹白名单注册，资源校验降为结构等价"),
-        ],
-    },
-    "en": {
-        "title": "Metal Max 3 Optimizer Toolbox v1.5.1",
-        "lang": "Language",
-        "rom_frame": "1. Choose ROM",
-        "browse": "Browse…",
-        "feat_frame": "2. Select features",
-        "guide_note": "Note: the bestiary and the 2R box come from one third-party package, now split in two: the bestiary reserves 176 KB of main RAM, the 2R box only 652 bytes. Tick either one.",
-        "out_frame": "3. Output",
-        "save_as": "Save as…",
-        "run": "Run",
-        "log_frame": "Log",
-        "status_idle": "Choose a ROM",
-        "status_running": "Working…",
-        "status_done": "Done",
-        "status_failed": "Failed",
-        "status_guide_fail": "Failed: unsupported base ROM",
-        "warn": "Notice",
-        "need_rom": "Please choose an existing ROM file",
-        "need_out": "Please choose an output file",
-        "same_path": "Output must differ from input",
-        "need_feature": "Select at least one feature",
-        "overwrite_q": "Output already exists, overwrite?\n%s",
-        "confirm": "Confirm",
-        "err_title": "Failed",
-        "guide_incompat": "Unsupported base ROM",
-        "guide_incompat_body": "The bestiary patch does not support this ROM:\n%s\n\nPlease use " + "%s" + ", or untick “Dual-screen bestiary” and install the other features only.",
-        "base_hint": "a Chinese-patched base ROM (the 66,103,592-byte link-fix build, or the 64MiB 泛游系 dump)",
-        "log_input": "Input: %s (%d bytes)",
-        "log_installed": "Bestiary patch installed (%d bytes)",
-        "log_image": "ARM9 image: %d bytes",
-        "log_applied": "Applied: %s (%d bytes)",
-        "log_bundle": "Installed: %s (third-party package)",
-        "log_output": "Output: %s (%d bytes)",
-        "log_done": "Done. Open the new ROM in an emulator and load the in-game save (do not use an old savestate).",
-        "log_guide_fail": "Bestiary patch failed: %s",
-        "log_guide_hint": "Please use " + "%s" + ", or untick “Dual-screen bestiary”.",
-        "log_error": "Error: %s",
-        "out_denied": "Cannot write the output file:\n%s\n\nPossible causes: the location is not writable, the disk is full, or the toolbox was extracted into a Low-integrity folder (Windows blocks Low-integrity processes from writing to normal folders).\n\nWhat to do: choose a writable location (for example the Desktop or the root of drive D), or copy the whole toolbox folder to a normal folder on drive C (for example C:\\MM3Tools) and run it again.",
-        "out_dir_denied": "The output folder is not writable:\n%s\n\nChoose a writable location (for example the Desktop or the root of drive D), or copy the whole toolbox folder to a normal folder on drive C (for example C:\\MM3Tools) and run it again.",
-        "restore": "Restore",
-        "restore_all": "Restore all",
-        "restore_tip": "Restore to the state before this feature was installed; the bestiary needs the backup saved when patching",
-        "restore_title": "Restore",
-        "restore_confirm": "A new ROM with \"%s\" restored will be created. The original file is not modified.\nContinue?",
-        "restore_all_confirm": "A fully restored ROM (back to the original unpatched state) will be created. The original file is not modified.\nContinue?",
-        "status_restoring": "Restoring…",
-        "log_restore_out": "Restored output: %s (%d bytes)",
-        "log_restore_done": "Restore complete. Open the new ROM in an emulator and load the in-game save (do not use an old savestate).",
-        "log_restore_note": "  | %s",
-        "restore_failed": "Restore failed",
-        "menu_help": "Help",
-        "about": "About",
-        "about_title": "About this toolbox",
-        "detail": "Details",
-        "detail_title": "Feature details",
-        "detail_credits": "Credits",
-        "about_dep": "NDS container I/O and LZ codec dependency, included verbatim under vendor/mm3_guide/vendor/ndspy/ as declared.",
-        "about_no_dev": "(no specific credit)",
-        "close": "Close",
-        "detail": "Details",
-        "detail_title": "Feature details",
-        "detail_credits": "Credits",
-        "about_no_dev": "(no specific credit)",
-        "about_dep": "NDS container I/O and LZ codec dependency, included verbatim under vendor/mm3_guide/vendor/ndspy/ as declared.",
-    },
-}
-
-# 贡献者（关于对话框里按语言显示）
-STRINGS = {
-    "zh": {
-        "title": "重装机兵3 优化工具箱 v1.5.1",
+        "title": "重装机兵3 优化工具箱 v1.5.3",
         "lang": "语言",
         "rom_frame": "1. 选择 ROM",
         "browse": "浏览…",
         "feat_frame": "2. 勾选要安装的功能",
-        "guide_note": "注：图鉴与 2R 调查框来自同一个第三方补丁包，现已拆成两项：图鉴占 176KB 主 RAM，2R 调查框只占 652 字节。可只勾选其中一项。",
+        "guide_note": "注：图鉴与 2R 调查框是同一个第三方补丁包，按需加载 —— 常驻段压到 75,712 字节（回收约 100 KB 主内存）。帮助顶层不读正文，进入子页才读当前页；退出即释放。已验证底包与 NEX 自动使用 R7 非驻留形态。",
         "out_frame": "3. 输出",
         "save_as": "另存为…",
         "run": "开始执行",
@@ -174,12 +76,12 @@ STRINGS = {
         "about_dep": "NDS 容器读写与 LZ 编解码依赖，按依赖声明原样收录于 vendor/mm3_guide/vendor/ndspy/。",
     },
     "en": {
-        "title": "Metal Max 3 Optimizer Toolbox v1.5.1",
+        "title": "Metal Max 3 Optimizer Toolbox v1.5.3",
         "lang": "Language",
         "rom_frame": "1. Choose ROM",
         "browse": "Browse…",
         "feat_frame": "2. Select features",
-        "guide_note": "Note: the bestiary and the 2R box come from one third-party package, now split in two: the bestiary reserves 176 KB of main RAM, the 2R box only 652 bytes. Tick either one.",
+        "guide_note": "Note: the bestiary and the 2R box are one third-party package, loaded on demand — the resident section is now 75,712 bytes (about 100 KB of main RAM reclaimed). Help does not read body text until you enter a subpage, and releases it on exit. Verified bases and NEX use the non-resident R7 form automatically.",
         "out_frame": "3. Output",
         "save_as": "Save as…",
         "run": "Run",
@@ -252,9 +154,10 @@ FEATURE_CREDITS = {
             ("叶洛洛及其同好群友",
              "图鉴显示修复：OAM 副屏快照、悬赏页恢复正常、字块基址与文本 VRAM 修正"),
             ("夜歌（Esmge）",
-             "图鉴数据布局完全重构版与按需加载：常驻空间回收 101,664 字节、"
-             "87 个正文页两槽缓存、退出即释放、单页读取失败可重试、"
-             "模型预览堆连续块预检（空间不足时保留条目资料）"),
+             "图鉴数据布局重构与按需加载：常驻段回收约 100 KB、87 个正文页单页临时读取（无跨页缓存）、"
+             "退出即释放；模型预览 V2（8 KiB 工作区、稀疏显存快照、切换前先卸旧预览、不足时安全退回）；"
+             "延迟卸载（城镇或室内内存不足时临时卸地图重试一次）；R7 非驻留图鉴与 NEX 支持；"
+             "副屏 OAM 第 21–116 槽进入/退出备份恢复"),
         ],
         "8dir_axis_collision": [
             ("本仓库作者", "八方向移动与逐轴碰撞"),
@@ -325,8 +228,11 @@ CONTRIBUTORS = {
          "图鉴显示修复（OAM 副屏快照、悬赏页恢复正常、字块基址与文本 VRAM 修正）、"
          "底本兼容（第三方 mod 保留 + 指纹白名单注册，已合并进图鉴）、复原（backup/restore）模块。"),
         ("夜歌（Esmge）",
-         "掉落选货架重写为「指哪放哪」（格位校验 + 单格初始化）、"
-         "图鉴模型预览内存检查（堆连续块预检，空间不足时保留条目资料）。"),
+         "图鉴按需加载重构（帮助正文 87 页按需读取、取消跨页缓存、回收约 100 KB 常驻内存）、"
+         "模型预览 V2（8 KiB 工作区、稀疏显存快照、切换前先释放旧预览）、"
+         "延迟卸载（城镇或室内预览内存不足时临时卸载地图重试一次）、"
+         "R7 非驻留图鉴与 NEX 支持、副屏 OAM 第 21–116 槽的进入/退出备份恢复、"
+         "掉落选货架重写为「指哪放哪」（格位校验 + 单格初始化）。"),
         ("ndspy",
          "NDS 容器读写与 LZ 编解码依赖，按依赖声明原样收录于 vendor/mm3_guide/vendor/ndspy/。"),
     ],
@@ -346,9 +252,12 @@ CONTRIBUTORS = {
          "(keeps third-party mods, registers fingerprint allow-list), and the restore "
          "(backup/restore) module."),
         ("夜歌 (Esmge)",
-         "Rewrote the drop-shelf feature to place items exactly in the selected slot "
-         "(bounds check + single-slot init), and the bestiary model-preview heap check "
-         "(free-block pre-scan; entry details stay visible when memory is short)."),
+         "Refactored the bestiary for on-demand loading (87 text pages read on demand, "
+         "no cross-page cache, about 100 KB of resident memory reclaimed), model-preview V2 "
+         "(8 KiB workspace, sparse VRAM snapshot, old preview released before loading a new one), "
+         "deferred unloading (temporarily suspends a supported town/indoor map for one retry), "
+         "R7 non-resident bestiary and NEX support, sub-screen OAM slot 21-116 backup/restore, "
+         "and the drop-shelf rewrite that places items exactly in the selected slot."), 
         ("ndspy",
          "NDS container I/O and LZ codec dependency, included verbatim under "
          "vendor/mm3_guide/vendor/ndspy/ as declared."),
@@ -356,11 +265,11 @@ CONTRIBUTORS = {
 }
 
 ABOUT_INTRO = {
-    "zh": "重装机兵3 优化工具箱 v1.5.1\n"
+    "zh": "重装机兵3 优化工具箱 v1.5.3\n"
           "Metal Max 3 (Chinese patch) ROM optimizer\n\n"
           "本工具代码：MIT。本包不附带任何 ROM，请自备合法副本。\n"
           "请配合游戏内存档测试，不要用旧即时存档。\n",
-    "en": "Metal Max 3 Optimizer Toolbox v1.5.1\n"
+    "en": "Metal Max 3 Optimizer Toolbox v1.5.3\n"
           "Metal Max 3 (Chinese patch) ROM optimizer\n\n"
           "Toolbox code: MIT. No ROM is bundled; bring your own legal copy.\n"
           "Test with the in-game save, not an old savestate.\n",
