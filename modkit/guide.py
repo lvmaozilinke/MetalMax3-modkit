@@ -141,14 +141,14 @@ def finish(rom_bytes, log=print):
         r7 = guide_r7.prepare(rom_bytes, install_fresh=False)
         if r7 is not None:
             log("  | 图鉴 R7：打包后完整性校验通过")
-            return r7
+            return rom_mod.update_capacity(r7)
         data, reclaimed = lazy.build(rom_bytes)
     except (AssertionError, ValueError, IndexError, KeyError, OSError, struct.error) as exc:
         reason = str(exc) or "引擎、资源或封装布局与已验证版本不一致"
         raise GuideIncompatible("按需图鉴转换失败：%s" % reason) from exc
     if reclaimed:
         log("已安装按需图鉴 + 2R 调查框；释放常驻空间 %d 字节。" % reclaimed)
-    return data
+    return rom_mod.update_capacity(data)
 
 
 def install(rom_bytes, log=print, compat=False):

@@ -20,11 +20,13 @@
 | `guide_2r_catalog` | 按需图鉴 + 2R 调查框 | ✅ | ❌（见下） |
 | `cross_vehicle_equip` | 跨车装备（共享货架） | ✅ | ✅ |
 | `vehicle_drop_shelf` | 战车相关掉落物选择货架位置 | ✅ | ✅ |
+| `tank_menu_y_switch` | 战车菜单：Y 切换装备/道具视图、SELECT 改为整理 | ✅ | ❌ |
 | `compatify` | 一键兼容（配合图鉴） | ✅ | ✅ |
 
 `8dir_axis_collision`、`low_encounter`、`cross_vehicle_equip` 与 `vehicle_drop_shelf` 只改 ARM9 代码，
 对两种 ROM 都适用；`guide_2r_catalog` 来自第三方补丁包，
-其钩子、字体与图鉴资源都按中文底本制作，**只支持中文汉化版**。
+其钩子、字体与图鉴资源都按中文底本制作，**只支持中文汉化版**；
+`tank_menu_y_switch` 使用中文底本的菜单与提示资源，目前也只支持中文汉化版。
 
 ### 图鉴：按需加载，不再常驻主内存
 
@@ -147,6 +149,12 @@ bl   0x02100F50      ; 只初始化这一格
 和 1.5 中间态（`15e17bf041fa`），所以**任何历史版本的 ROM 都能直接原地升级**，
 不需要先复原。重复安装是幂等的（`patch.py` 先算整功能最终形态再判定）。
 
+### 战车菜单：Y 切换装备/道具视图、SELECT 改为整理
+
+战车装备列表与道具列表之间按 **Y** 快捷切换视图；
+原版 Y 键的整理道具顺序功能改由 **SELECT** 执行。
+已经装过旧版战车菜单的 ROM 可以直接升级，重复应用是幂等的。
+
 ### 用法
 
 **可视化界面**（Windows，无需安装依赖）：
@@ -250,6 +258,8 @@ python tools/make_bundle.py --version 1.2 --outdir dist
   "label_en": "English label",
   "description": "一句话说明",
   "description_en": "One-line description",
+  "requires": [],
+  "kind": "bytes",
   "order": 50,
   "base": 33554432,
   "runs": [ { "offset": 33915168, "old": "041cff20", "new": "4ff79ff8" } ]
@@ -259,8 +269,34 @@ python tools/make_bundle.py --version 1.2 --outdir dist
 * `offset`：ARM9 镜像内绝对地址（`0x02000000` 起）；
 * `old`：应用前应有的字节，不匹配就报错（防止打到别的版本上）；
 * `new`：替换后的字节；重复应用会自动跳过。
+* `requires`：依赖的功能 id 列表；`kind` 默认为 `bytes`，内置图鉴为 `bundle`，
+  「一键兼容」为 `option`；`order` 决定界面顺序；
+* `retired_runs`（可选）：旧版本占用过的字节区，格式与 `runs` 相同；第一个 `old`
+  是规范原版，后续值是历史版本，`new` 是本功能自己的旧形态。迁移前会先把这些
+  区域还原成原版；
+* `reclaim_when_selected`（可选）：选中列表与这里任一 id 相交时，先执行上述还原，
+  再重新应用本功能；默认只在本功能被选中时触发；
+* `version`（可选）：功能修订号，仅作记录，不参与匹配。
 
 2. 也可用 `tools/make_feature.py` 从"纯净镜像 vs 改好的镜像"自动生成。
+
+### 开发工具与测试
+
+运行时代码仍然只依赖 Python 标准库；下面两项只在开发时使用，依赖见
+`requirements-dev.txt`：
+
+```bash
+pip install -r requirements-dev.txt
+python tools/generate_tank_switch.py 原版.nds   # 重新生成战车菜单补丁 JSON
+python -m tools.test_tank_switch 原版.nds      # 需要 unicorn
+python -m unittest tools.test_core             # 不需要 ROM，也不需要第三方库
+```
+
+`tools/generate_tank_switch.py` 需要 `capstone` / `keystone-engine`，并且要从仓库根目录执行；
+它会改写 `features/tank_menu_y_switch.json`。两个测试工具都不随整合包分发。
+
+本地双击 `Start.bat` 时，可以用环境变量 `MM3_PYTHON` 指定解释器（例如虚拟环境里的
+`python.exe`）；不设置时使用 PATH 里的 `python`。
 
 ### 原理
 
@@ -273,7 +309,7 @@ NDS 的 ARM9 区是"明文引导桩 + 反向 LZ77 压缩块"。工具：解码 �
 modkit/      核心：pack.py（LZ 编解码）、rom.py（解码/重打包/底本规整）、patch.py、guide.py、restore.py、cli.py
 features/    功能脚本（一个功能一个 JSON）
 gui.py       Windows 可视化界面（中英切换）
-tools/       make_feature.py（生成功能）、make_release.py（生成版本文件夹）
+tools/       开发工具：make_feature.py、make_release.py、make_bundle.py，以及战车菜单的生成/测试脚本
 templates/   版本说明模板
 data/        通用金手指（只含代码）
 vendor/      第三方图鉴补丁（原样收录）
@@ -308,11 +344,13 @@ version. Works with the Chinese fan-translation and the English translation (see
 | `guide_2r_catalog` | Bestiary + 2R investigation box (by anonymous dev, improved by 叶洛洛) | ✅ | ❌ (see below) |
 | `cross_vehicle_equip` | Cross-vehicle equipment (shared shelf) | ✅ | ✅ |
 | `vehicle_drop_shelf` | Vehicle drop: choose the shelf slot | ✅ | ✅ |
+| `tank_menu_y_switch` | Vehicle menu: Y toggles between equipment and item views; SELECT is reassigned to sort | ✅ | ❌ (Chinese prompts) |
 
 `8dir_axis_collision`, `low_encounter`, `cross_vehicle_equip` and `vehicle_drop_shelf` only patch
 ARM9 code, so they work on both ROMs. `guide_2r_catalog` is a third-party patch package whose hooks,
 fonts and bestiary assets were built against the Chinese base ROM — it only supports the Chinese
-version.
+version. `tank_menu_y_switch` uses the Chinese base ROM's menu and prompt assets and is currently
+Chinese-only too.
 
 ### Cross-vehicle equipment (shared shelf)
 
@@ -367,6 +405,14 @@ single-slot initialisation.
 
 `old` lists the original bytes, the 1.3/1.4 layout (`00bf7bf01bfa`) and the intermediate 1.5
 layout (`15e17bf041fa`), so **any historical ROM upgrades in place**; re-applying is idempotent.
+
+### Vehicle menu: Y switches equipment/item views, SELECT sorts
+
+In the Status vehicle menu, **Y** quickly switches between the vehicle equipment and item views.
+The original Y item-sorting function is reassigned to **SELECT**. ROMs with older versions of the
+menu patch upgrade in place; re-applying is idempotent.
+
+Built for the Chinese base ROM and its menu/prompt assets; currently Chinese-only.
 
 ### Usage
 
@@ -449,6 +495,31 @@ Create `features/my_feature.json` (schema above). `offset` is an absolute ARM9 i
 (`0x02000000` based); `old` is verified before writing, so a patch can never silently land on the
 wrong build. `tools/make_feature.py` generates the JSON from a clean image and a patched one.
 
+Optional fields: `requires` (dependency ids), `kind` (`bytes` by default, or `bundle`/`option`),
+`retired_runs` (blocks occupied by older versions; the first `old` is the canonical original and
+later values are retired variants), `reclaim_when_selected` (ids that trigger reverting
+`retired_runs` and re-applying this feature; defaults to the feature itself) and `version`
+(informational feature revision).
+
+### Development tools and tests
+
+Runtime code still uses only the Python standard library. The following tools are development-only;
+install their dependencies with `requirements-dev.txt`:
+
+```bash
+pip install -r requirements-dev.txt
+python tools/generate_tank_switch.py clean.nds   # regenerate the vehicle menu feature JSON
+python -m tools.test_tank_switch clean.nds      # requires unicorn
+python -m unittest tools.test_core              # no ROM or third-party packages
+```
+
+`tools/generate_tank_switch.py` needs `capstone` / `keystone-engine` and must be run from the
+repository root; it rewrites `features/tank_menu_y_switch.json`. Neither test tool is shipped in
+the portable bundle.
+
+When launching `Start.bat` from a checkout, set `MM3_PYTHON` to an interpreter path (for example a
+virtual environment's `python.exe`); otherwise the `python` on PATH is used.
+
 ### How it works
 
 The ARM9 area of an NDS ROM is a plaintext boot stub followed by a backwards-LZ77 block. The tool
@@ -462,7 +533,7 @@ save files are untouched.
 modkit/      core: pack.py (LZ codec), rom.py (decode/repack/normalise), patch.py, guide.py, cli.py
 features/    one JSON per feature
 gui.py       Windows GUI with Chinese/English switch
-tools/       make_feature.py, make_release.py
+tools/       dev tools: make_feature.py, make_release.py, make_bundle.py, vehicle-menu generator/tests
 templates/   release description template
 data/        shared cheat codes (codes only)
 vendor/      third-party bestiary patch (verbatim)

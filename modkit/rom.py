@@ -10,6 +10,9 @@ import struct
 from . import pack
 
 
+NITRO_SDK_MAGIC = b"\x21\x06\xc0\xde"
+
+
 def read_rom(path):
     with open(path, "rb") as fp:
         return bytearray(fp.read())
@@ -26,41 +29,84 @@ def arm9_fingerprint(image):
     return hashlib.sha256(bytes(image)).hexdigest()
 
 
+def _crc16(data):
+    crc = 0xFFFF
+    for b in data:
+        crc ^= b
+        for _ in range(8):
+            if crc & 1:
+                crc = (crc >> 1) ^ 0xA001
+            else:
+                crc >>= 1
+    return crc & 0xFFFF
+
+
+def update_capacity(rom):
+    """让 NDS 头部的设备容量字段覆盖整个文件大小。
+
+    图鉴资源追加到 ROM 末尾后，文件可能越过 64 MiB，而头部 0x14
+    仍写着 64 MiB。DeSmuME 会提示“The ROM header is invalid...”。
+    该字段表示 (128 KiB) << value；必要时调大并重算头部 CRC16。
+    """
+    data = bytearray(rom)
+    if len(data) < 0x160:
+        return bytes(data)
+    needed = max(0, (len(data) - 1).bit_length() - 17)
+    if needed > data[0x14]:
+        data[0x14] = needed
+        struct.pack_into("<H", data, 0x15E, _crc16(data[:0x15E]))
+    return bytes(data)
+
+
+def is_raw_arm9(region):
+    """判断 ARM9 区是否是未压缩镜像。
+
+    静态重编整合版（如 mm3-静态重置）把完整 ARM9 镜像原样放进 ROM，
+    并把 NitroSDK module_params 的 comp_static_end（镜像 0xB9C）清零。
+    压缩底本里这个字段是解压目标地址，不会是 0。要求魔数存在，
+    避免把损坏的压缩底本误当成未压缩镜像。
+    """
+    idx = region.find(NITRO_SDK_MAGIC, 0, min(len(region), 0x4000))
+    return idx >= 8 and struct.unpack_from("<I", region, idx - 8)[0] == 0
+
+
 def decode_image(rom):
     """把 ROM 的 ARM9 区解成镜像 bytes（长度即真实 ARM9 镜像大小）。"""
     off, size, region = rom_region(rom)
+    if is_raw_arm9(region):
+        return bytes(region)
     return pack.decode(region)
 
 
-def _compress_suffix(image, a, max_chain=512, lazy=True):
-    tail = image[a:]
-    tokens = pack._lz77_tokens(tail[::-1], max_chain=max_chain, lazy=lazy)
-    stored = pack._pack_tokens(tokens)
-    return stored, len(stored) + 9
-
-
 def build_region(image, arm9_size, max_chain=512, lazy=True):
-    """把镜像重新打包成"区大小固定"的压缩区（返回区字节与信息）。"""
-    cand = None
-    lo, hi = 0x4000, arm9_size
-    while lo <= hi:
-        mid = (lo + hi) // 2
-        stored, total = _compress_suffix(image, mid, max_chain, lazy)
-        if mid + total <= arm9_size:
-            cand = (mid, stored, total)
-            lo = mid + 1
-        else:
-            hi = mid - 1
-    if cand is None:
+    """按启动桩的逆向解压顺序选取首个可装入且不会覆盖未读数据的边界。"""
+    tokens = pack._lz77_tokens(image[0x4000:][::-1], max_chain=max_chain, lazy=lazy)
+    a = len(image)
+    consumed = 0
+    for i, token in enumerate(tokens):
+        if i % 8 == 0:
+            consumed += 1  # flags
+        match = token[0] == "M"
+        consumed += 2 if match else 1
+        a -= token[1] if match else 1
+        # At every earlier token boundary the write cursor is strictly
+        # above the read cursor. The final token consumes all remaining input.
+        if a + consumed + pack.EXTRA <= arm9_size:
+            break
+    else:
         raise SystemExit("镜像太大，装不进原 ARM9 区")
-    a, stored, total = cand
-    p = len(image) - a
-    region = stored[::-1] + b"\xff" + struct.pack("<II", total | (pack.EXTRA << 24), p - total)
-    assert len(region) == total
-    out = bytearray(b"\xff" * arm9_size)
-    out[:a] = image[:a]
-    out[a:a + total] = region
-    return bytes(out), {"a": a, "c": total, "slack": arm9_size - a - total}
+
+    stored = pack._pack_tokens(tokens[:i+1])
+    total = arm9_size - a
+    extra = total - len(stored)
+    if not (pack.EXTRA <= extra <= 255 and total < 1 << 24):
+        raise ValueError("ARM9 压缩块尾部超出可编码范围")
+    # Include any alignment gap in the skipped footer, keeping dest fixed.
+    footer = struct.pack("<II", total | (extra << 24), len(image) - arm9_size)
+    out = bytearray(image[:a]) + stored[::-1] + b"\xff" * (extra - 8) + footer
+    dest = pack.BASE + arm9_size
+    struct.pack_into("<I", out, pack.DEST_FIELD_OFF, dest)
+    return bytes(out), {"a": a, "c": total, "slack": 0, "dest": dest}
 
 
 def rebuild_rom(rom, image):
@@ -70,18 +116,36 @@ def rebuild_rom(rom, image):
     """
     off, size, original_region = rom_region(rom)
     image = bytes(image)
+    if is_raw_arm9(original_region):
+        # 未压缩 ARM9：原地写回，保持静态重编整合版的镜像布局。
+        if len(image) != len(original_region):
+            raise ValueError("未压缩 ARM9 镜像长度变化（%d -> %d），无法原地写回"
+                             % (len(original_region), len(image)))
+        if image == bytes(original_region):
+            return update_capacity(bytes(rom)), {"raw": True, "a": 0, "c": 0, "slack": 0}
+        out = bytearray(rom)
+        out[off:off + size] = image
+        if decode_image(bytes(out)) != image:
+            raise SystemExit("重打包自检失败：解码结果与镜像不一致")
+        return update_capacity(bytes(out)), {"raw": True, "a": 0, "c": 0, "slack": 0}
     if pack.decode(original_region) == image:
         dest = struct.unpack_from("<I", original_region, pack.DEST_FIELD_OFF)[0] - pack.BASE
         compressed_size = struct.unpack_from("<I", original_region, dest - 8)[0] & 0xFFFFFF
-        return bytes(rom), {"a": dest - compressed_size, "c": compressed_size, "slack": size - dest}
+        return update_capacity(bytes(rom)), {
+            "a": dest - compressed_size, "c": compressed_size, "slack": size - dest}
 
     region, info = build_region(image, size)
     back = pack.decode(bytes(region))
-    if back != image:
+    # Decoding returns the image with the destination word updated to the new
+    # compressed-block end.  That word is boot-stub metadata, not game data, so
+    # the round-trip check must expect the new value instead of the old one.
+    expected = bytearray(image)
+    struct.pack_into("<I", expected, pack.DEST_FIELD_OFF, info["dest"])
+    if back != bytes(expected):
         raise SystemExit("重打包自检失败：解码结果与镜像不一致")
     out = bytearray(rom)
     out[off:off + size] = region
-    return bytes(out), info
+    return update_capacity(bytes(out)), info
 
 
 CAP = 0x4000000

@@ -123,7 +123,10 @@ def main(argv=None):
             out, done = patch_mod.install_pipeline(base, features, selected, log)
     for item in done:
         if not item.get("bundle"):
-            log("已应用：%s（%d 字节）" % (item["label"], item["bytes"]))
+            if item["bytes"]:
+                log("已应用：%s（%d 字节）" % (item["label"], item["bytes"]))
+            else:
+                log("已安装，跳过：%s" % item["label"])
 
     try:
         with open(args.out, "wb") as fp:

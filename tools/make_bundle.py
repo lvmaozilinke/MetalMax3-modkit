@@ -17,6 +17,8 @@ GitHub 上的仓库只放源码（不含 python.exe / Lib / DLLs / tcl），
 """
 import argparse
 import datetime
+import hashlib
+import json
 import os
 import shutil
 import subprocess
@@ -172,6 +174,11 @@ README_TMPL = """重装机兵3 优化工具箱 {VERSION}（汉化版 ROM 补丁�
    满仓时选中已有装备按 A 替换，只改确认的那一格；
    L/R 可切换战车与页面。普通道具掉落照常进道具袋。
 
+7. 战车菜单：Y 切换装备/道具视图、SELECT 改为整理
+   在「强度」的战车菜单里，装备列表和道具列表之间按 Y 快捷切换视图；
+   原版 Y 的整理道具顺序功能改由 SELECT 执行。
+   只支持中文汉化版。
+
 
 ────────────────────────────────────────────────
 支持的底本
@@ -204,6 +211,7 @@ README_TMPL = """重装机兵3 优化工具箱 {VERSION}（汉化版 ROM 补丁�
    guide_2r_catalog       图鉴 + 2R 调查框
    cross_vehicle_equip    跨车装备（共享货架）
    vehicle_drop_shelf     战车相关掉落物选择货架位置
+   tank_menu_y_switch     战车菜单：Y 切换装备/道具视图、SELECT 改为整理
 
 复原（撤销补丁）也可以用命令行：
 
@@ -257,7 +265,7 @@ A: 不能。这个工具只改 ROM，不动存档。
 ────────────────────────────────────────────────
 
 · 八方向、逐轴碰撞、追随者动画、传送修复、遇敌曲线、跨车装备、
-  战车掉落选货架：本仓库作者
+  战车掉落选货架、战车菜单 Y 切换/SELECT 整理：本仓库作者
 · 另一位不愿具名的大佬：多个版本的功能与测试
 · 图鉴与调查补丁：匿名大佬开发（版权归原作者，此处原样收录）
 · 图鉴显示修复、副屏 OAM 快照方案、悬赏页恢复正常、一键兼容/底本兼容引擎、
@@ -375,6 +383,35 @@ def copy_app(dest):
             raise SystemExit("仓库缺少目录：%s" % src)
         shutil.copytree(src, os.path.join(dest, name),
                         ignore=shutil.ignore_patterns(*SKIP_DIRS))
+
+
+def normalize_guide_assets(dest):
+    """Keep checksummed guide assets byte-exact.
+
+    Git on Windows may check text files out with CRLF while the guide's
+    profile_manifest hashes the LF bytes.  Convert only when the LF form
+    matches the manifest; otherwise stop instead of shipping a broken guide.
+    """
+    guide = os.path.join(dest, "vendor", "mm3_guide")
+    with open(os.path.join(guide, "profile_manifest.json"),
+              encoding="utf-8-sig") as fp:
+        profile = json.load(fp)
+    for _name, row in profile.get("assets", {}).items():
+        path = os.path.join(guide, row["path"])
+        with open(path, "rb") as fp:
+            data = fp.read()
+        if len(data) == row["bytes"] \
+                and hashlib.sha256(data).hexdigest() == row["sha256"]:
+            continue
+        normalized = data.replace(b"\r\n", b"\n")
+        if len(normalized) == row["bytes"] \
+                and hashlib.sha256(normalized).hexdigest() == row["sha256"]:
+            with open(path, "wb") as fp:
+                fp.write(normalized)
+            log("  已修正图鉴资产的换行：%s" % row["path"])
+            continue
+        raise SystemExit("图鉴资产校验失败：%s（与 profile_manifest.json 不一致）"
+                         % row["path"])
 
 
 def copy_runtime(home, dest):
@@ -510,6 +547,7 @@ def main(argv=None):
         os.makedirs(work)
         log("拷贝程序…")
         copy_app(work)
+        normalize_guide_assets(work)
         log("拷贝运行时（这一步稍慢）…")
         files, trimmed = copy_runtime(home, work)
         write_launchers(work, args.version)

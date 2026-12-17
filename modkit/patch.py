@@ -76,6 +76,32 @@ def _apply_runs(image, feature):
     return changed
 
 
+def _revert_retired(image, feature, selected):
+    """Revert blocks occupied by older versions of a feature.
+
+    The first `old` value is the canonical original; the remaining values
+    and the feature's own `new` state are old layouts.  They are restored
+    before the feature is applied at its current positions.  A feature opts
+    in with `reclaim_when_selected` (default: selecting the feature itself).
+    """
+    blocks = feature.get("retired_runs") or []
+    if not blocks:
+        return 0
+    triggers = feature.get("reclaim_when_selected") or [feature["id"]]
+    if not set(triggers).intersection(selected):
+        return 0
+    base = feature.get("base", 0x02000000)
+    reverted = 0
+    for block in blocks:
+        off = block["offset"] - base
+        original, *retired = old_variants(block)
+        current = bytes(image[off:off + len(original)])
+        if current in retired or current == bytes.fromhex(block["new"]):
+            image[off:off + len(original)] = original
+            reverted += len(original)
+    return reverted
+
+
 def bundles_of(features, selected):
     """返回选中项里需要"内置补丁包"的功能 id 列表。"""
     by_id = {f["id"]: f for f in features}
@@ -111,18 +137,19 @@ def install_pipeline(rom_bytes, features, selected, log=print, compat=False):
         out, _info = rom_mod.rebuild_rom(base, image)
     if has_guide:
         out = guide_mod.finish(out, log)
-    return out, done
+    return rom_mod.update_capacity(out), done
 
 
 def apply_features(image, features, selected):
     """在镜像副本上依序应用选中的功能，返回 (新镜像, 统计列表)。"""
     by_id = {f["id"]: f for f in features}
     done = []
+    done_by_id = {}
     image = bytearray(image)
 
     def run(fid, stack):
         if fid in done_ids:
-            return
+            return done_by_id[fid]
         if fid in stack:
             raise PatchError("功能依赖成环：%s" % " -> ".join(stack + [fid]))
         if fid not in by_id:
@@ -132,9 +159,19 @@ def apply_features(image, features, selected):
             run(dep, stack + [fid])
         n = _apply_runs(image, feature)
         done_ids.add(fid)
-        done.append({"id": fid, "label": feature["label"], "bytes": n})
+        entry = {"id": fid, "label": feature["label"], "bytes": n}
+        done.append(entry)
+        done_by_id[fid] = entry
+        return entry
 
     done_ids = set()
+    # Features that declare retired layouts opt in through data, so this
+    # loop knows nothing about any particular feature id.
+    for feature in features:
+        reverted = _revert_retired(image, feature, selected)
+        if reverted:
+            entry = run(feature["id"], [])
+            entry["bytes"] += reverted
     for fid in selected:
         feature = by_id.get(fid)
         if feature is not None and feature.get("kind") == "bundle":

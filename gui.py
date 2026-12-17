@@ -46,6 +46,7 @@ STRINGS = {
         "log_installed": "图鉴与调查补丁已安装（%d 字节）",
         "log_image": "ARM9 镜像：%d 字节",
         "log_applied": "已应用：%s（%d 字节）",
+        "log_skipped": "已安装，跳过：%s",
         "log_bundle": "已安装：%s（第三方补丁包）",
         "log_output": "输出：%s（%d 字节）",
         "log_done": "完成。请用模拟器打开新 ROM，并读取游戏内存档（不要用旧即时存档）。",
@@ -106,6 +107,7 @@ STRINGS = {
         "log_installed": "Bestiary patch installed (%d bytes)",
         "log_image": "ARM9 image: %d bytes",
         "log_applied": "Applied: %s (%d bytes)",
+        "log_skipped": "Already installed, skipped: %s",
         "log_bundle": "Installed: %s (third-party package)",
         "log_output": "Output: %s (%d bytes)",
         "log_done": "Done. Open the new ROM in an emulator and load the in-game save (do not use an old savestate).",
@@ -142,6 +144,7 @@ FEATURE_ORDER = [
     "low_encounter",
     "cross_vehicle_equip",
     "vehicle_drop_shelf",
+    "tank_menu_y_switch",
     "compatify",
 ]
 
@@ -171,6 +174,9 @@ FEATURE_CREDITS = {
         "vehicle_drop_shelf": [
             ("本仓库作者", "战车掉落选货架的位置选择逻辑"),
             ("夜歌（Esmge）", "重写优化为「指哪放哪」：格位校验 + 单格初始化"),
+        ],
+        "tank_menu_y_switch": [
+            ("lllllin", "战车菜单 Y 键切换视图、SELECT 整理"),
         ],
         "compatify": [
             ("叶洛洛及其同好群友",
@@ -206,6 +212,9 @@ FEATURE_CREDITS = {
             ("Repository author", "slot selection for vehicle drops"),
             ("夜歌 (Esmge)", "rewritten to place items exactly in the selected slot"),
         ],
+        "tank_menu_y_switch": [
+            ("lllllin", "vehicle menu Y view switching and SELECT sorting"),
+        ],
         "compatify": [
             ("叶洛洛 and friends",
              "base-ROM adaptation: keeps third-party mods, registers fingerprint "
@@ -219,6 +228,7 @@ CONTRIBUTORS = {
         ("本仓库作者",
          "八方向移动 + 逐轴碰撞（含追随者动画修复、传送后行走死机修复）、"
          "低遇敌率曲线、跨车装备 / 共享货架、战车掉落选货架的位置选择逻辑、"
+         "战车菜单 Y 切换视图 / SELECT 整理、"
          "ROM 解码与重打包（反向 LZ77 压缩、ARM9 区重打包）、"
          "工具箱本体与图形界面。"),
         ("匿名大佬",
@@ -240,7 +250,8 @@ CONTRIBUTORS = {
         ("Repository author",
          "8-way movement + per-axis collision (with follower animation fix and post-teleport "
          "freeze fix), lower encounter curve, cross-vehicle equipment / shared shelf, "
-         "slot selection for vehicle drops, ROM decode / repack (reverse LZ77 and ARM9 "
+         "slot selection for vehicle drops, vehicle menu Y switching / SELECT sorting, "
+         "ROM decode / repack (reverse LZ77 and ARM9 "
          "region repacking), the toolbox itself and this GUI."),
         ("Anonymous developer",
          "The bestiary + 2R investigation patch itself (dual-screen bestiary, 2R-style "
@@ -695,6 +706,8 @@ class App(tk.Tk):
             for item in done:
                 if item.get("bundle"):
                     self._log(self.t("log_bundle") % item["label"])
+                elif not item["bytes"]:
+                    self._log(self.t("log_skipped") % item["label"])
                 else:
                     self._log(self.t("log_applied") % (item["label"], item["bytes"]))
 
